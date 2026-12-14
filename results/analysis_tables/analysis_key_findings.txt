@@ -1,0 +1,205 @@
+=========================================================================
+NormsABM Full Production Analysis (n_sim = 100, 4,092,000 Trajectories)
+=========================================================================
+Total runtime: 140.2 s
+
+1. GLOBAL OUTCOME REGIMES (Run-level across all 4,092,000 trajectories):
+   Soft (TS = 0): Full Alt = 29.7%, SQ = 30.8%, Polarization = 6.0%, Partial = 33.5%
+   Hard (TS = 1): Full Alt = 58.9%, SQ = 11.9%, Polarization = 3.7%, Partial = 25.5%
+
+2. NORMALISED SPILLOVER & F_ST/F_ST_MAX POLARISATION (phi = 0.20 and 0.50 vs. 2 Managers):
+    TS      Target phi Alt100 NormSpill FST_rel100 dFST_t1_100 FullTip Pol80_20
+ 1:  0  E_Amenable 0.2   26.8      15.3       53.7      -0.112    11.7      8.3
+ 2:  0  E_Amenable 0.5   52.6      34.2       35.6      -0.206    29.9     17.2
+ 3:  0    E_Random 0.2   24.1      16.5       21.8      -0.091    14.0      4.6
+ 4:  0    E_Random 0.5   48.5      35.1       19.1      -0.173    29.9      7.3
+ 5:  0 E_Resistant 0.2   17.7      13.4       52.1      -0.180    13.0      0.1
+ 6:  0 E_Resistant 0.5   44.2      35.3       24.7      -0.355    32.6      0.6
+ 7:  0           M 1.0   30.8      30.8       17.5       0.175    25.1     10.3
+ 8:  1  E_Amenable 0.2   32.7      15.9       50.6      -0.081    12.3      8.6
+ 9:  1  E_Amenable 0.5   70.2      40.4       30.4      -0.120    37.9     23.0
+10:  1    E_Random 0.2   44.1      30.1       10.7      -0.165    25.4      4.3
+11:  1    E_Random 0.5   81.8      63.6       14.6      -0.337    56.2      0.0
+12:  1 E_Resistant 0.2   51.5      39.3       29.0      -0.327    36.7      0.8
+13:  1 E_Resistant 0.5   87.1      74.3        8.9      -0.496    72.9      5.8
+14:  1           M 1.0   43.4      43.4       12.7       0.127    40.3      5.5
+
+3A. GLOBAL PARAMETER IMPORTANCE (Exact 7-Factor Orthogonal Pair Mean |SHAP|, 40,920 Cells):
+# A tibble: 21 x 5
+   outcome              parameter          mean_abs_shap shap_share_pct rf_r2
+   <chr>                <chr>                      <dbl>          <dbl> <dbl>
+ 1 Full_Alt_Tipping     pair_pref_label           0.213            28.1 0.954
+ 2 Full_Alt_Tipping     phi                       0.179            23.6 0.954
+ 3 Full_Alt_Tipping     targetSuccess             0.145            19.2 0.954
+ 4 Full_Alt_Tipping     probOut                   0.0928           12.2 0.954
+ 5 Full_Alt_Tipping     interventionTarget        0.0565            7.4 0.954
+ 6 Full_Alt_Tipping     wE_inE                    0.0548            7.2 0.954
+ 7 Full_Alt_Tipping     wM_M                      0.017             2.2 0.954
+ 8 Normalised_Spillover pair_pref_label           0.232            31.8 0.960
+ 9 Normalised_Spillover phi                       0.153            21   0.960
+10 Normalised_Spillover targetSuccess             0.105            14.4 0.960
+# i 11 more rows
+
+3B. GLOBAL PARAMETER IMPORTANCE (Exact 8-Feature On-Manifold Conditional Min/Max Split, 40,920 Cells):
+# A tibble: 16 x 5
+   outcome                   parameter        mean_abs_shap shap_share_pct rf_r2
+   <chr>                     <chr>                    <dbl>          <dbl> <dbl>
+ 1 Full_Alt_Tipping          phi                     0.178            21.8 0.958
+ 2 Full_Alt_Tipping          g_res_pref              0.149            18.2 0.958
+ 3 Full_Alt_Tipping          targetSuccess           0.145            17.7 0.958
+ 4 Full_Alt_Tipping          g_amen_pref             0.128            15.7 0.958
+ 5 Full_Alt_Tipping          probOut                 0.0911           11.2 0.958
+ 6 Full_Alt_Tipping          interventionTar~        0.0553            6.8 0.958
+ 7 Full_Alt_Tipping          wE_inE                  0.0538            6.6 0.958
+ 8 Full_Alt_Tipping          wM_M                    0.0166            2   0.958
+ 9 Relative_FST_Polarisation g_res_pref              0.127            25   0.932
+10 Relative_FST_Polarisation phi                     0.0868           17   0.932
+11 Relative_FST_Polarisation interventionTar~        0.0741           14.5 0.932
+12 Relative_FST_Polarisation probOut                 0.073            14.3 0.932
+13 Relative_FST_Polarisation g_amen_pref             0.0721           14.1 0.932
+14 Relative_FST_Polarisation targetSuccess           0.0484            9.5 0.932
+15 Relative_FST_Polarisation wE_inE                  0.0169            3.3 0.932
+16 Relative_FST_Polarisation wM_M                    0.0112            2.2 0.932
+
+4. STAGE 1 ENVIRONMENT SCENARIOS (660 Environments, phi = 0.20, 0.50, 0.80):
+    targetSuccess phi_ref       env_scenario   N  share_pct
+ 1:             0     0.2          SQ_Locked 354 53.6363636
+ 2:             0     0.2   Target_Selective 119 18.0303030
+ 3:             0     0.2 Polarization_Prone 106 16.0606061
+ 4:             0     0.2   Broadly_Tippable  81 12.2727273
+ 5:             0     0.5          SQ_Locked 226 34.2424242
+ 6:             0     0.5   Broadly_Tippable 187 28.3333333
+ 7:             0     0.5 Polarization_Prone 142 21.5151515
+ 8:             0     0.5   Target_Selective 105 15.9090909
+ 9:             0     0.8   Broadly_Tippable 266 40.3030303
+10:             0     0.8          SQ_Locked 203 30.7575758
+11:             0     0.8 Polarization_Prone 113 17.1212121
+12:             0     0.8   Target_Selective  78 11.8181818
+13:             1     0.2   Target_Selective 287 43.4848485
+14:             1     0.2          SQ_Locked 227 34.3939394
+15:             1     0.2   Broadly_Tippable 117 17.7272727
+16:             1     0.2 Polarization_Prone  29  4.3939394
+17:             1     0.5   Target_Selective 284 43.0303030
+18:             1     0.5   Broadly_Tippable 280 42.4242424
+19:             1     0.5          SQ_Locked  56  8.4848485
+20:             1     0.5 Polarization_Prone  40  6.0606061
+21:             1     0.8   Broadly_Tippable 528 80.0000000
+22:             1     0.8   Target_Selective 130 19.6969697
+23:             1     0.8          SQ_Locked   2  0.3030303
+    targetSuccess phi_ref       env_scenario   N  share_pct
+
+4B. STAGE 1 EXACT COALITION SHAP (4-Factor Strictly Orthogonal vs. 5-Feature On-Manifold Conditional, phi = 0.20):
+# A tibble: 8 x 3
+  regime                   parameter       avg_mean_abs_shap
+  <chr>                    <chr>                       <dbl>
+1 Hard (targetSuccess = 1) pair_pref_label            0.227 
+2 Hard (targetSuccess = 1) wE_inE                     0.087 
+3 Hard (targetSuccess = 1) probOut                    0.0786
+4 Hard (targetSuccess = 1) wM_M                       0.0039
+5 Soft (targetSuccess = 0) pair_pref_label            0.186 
+6 Soft (targetSuccess = 0) probOut                    0.109 
+7 Soft (targetSuccess = 0) wE_inE                     0.0778
+8 Soft (targetSuccess = 0) wM_M                       0.0421
+# A tibble: 10 x 3
+   regime                   parameter   avg_mean_abs_shap
+   <chr>                    <chr>                   <dbl>
+ 1 Hard (targetSuccess = 1) g_amen_pref            0.179 
+ 2 Hard (targetSuccess = 1) wE_inE                 0.0852
+ 3 Hard (targetSuccess = 1) g_res_pref             0.0851
+ 4 Hard (targetSuccess = 1) probOut                0.075 
+ 5 Hard (targetSuccess = 1) wM_M                   0.0039
+ 6 Soft (targetSuccess = 0) g_amen_pref            0.130 
+ 7 Soft (targetSuccess = 0) g_res_pref             0.105 
+ 8 Soft (targetSuccess = 0) probOut                0.104 
+ 9 Soft (targetSuccess = 0) wE_inE                 0.0776
+10 Soft (targetSuccess = 0) wM_M                   0.042 
+
+5. STAGE 1 STRUCTURAL LEVERS RESCUING STUCK ENVIRONMENTS (TS = 0, phi = 0.20):
+         env_scenario n_stuck Hard_TS1_same_phi Expand_phi_02_to_05
+1: Polarization_Prone     106          75.47170             7.54717
+2:          SQ_Locked     354          35.02825            23.72881
+   Shift_res_pref_p1 Lower_probOut Raise_probOut Flip_wE_inE Flip_wM_M
+1:          39.62264       0.00000    37.7358491    13.20755 40.566038
+2:          15.25424      18.64407     0.5649718    13.55932  4.237288
+
+6. STAGE 2 BEST TARGET COUNTS (660 Environments, Final Alt Adoption, phi = 0.20, 0.50, 0.80):
+    targetSuccess phi_ref best_adopt_ties   N  share_pct
+ 1:             0     0.2    No_Spillover 289 43.7878788
+ 2:             0     0.2               M 206 31.2121212
+ 3:             0     0.2   Tie_Multi_Tip  57  8.6363636
+ 4:             0     0.2        E_Random  51  7.7272727
+ 5:             0     0.2      E_Amenable  45  6.8181818
+ 6:             0     0.2     E_Resistant  12  1.8181818
+ 7:             0     0.5    No_Spillover 191 28.9393939
+ 8:             0     0.5   Tie_Multi_Tip 162 24.5454545
+ 9:             0     0.5               M 118 17.8787879
+10:             0     0.5      E_Amenable 102 15.4545455
+11:             0     0.5        E_Random  54  8.1818182
+12:             0     0.5     E_Resistant  33  5.0000000
+13:             0     0.8   Tie_Multi_Tip 223 33.7878788
+14:             0     0.8    No_Spillover 138 20.9090909
+15:             0     0.8     E_Resistant 117 17.7272727
+16:             0     0.8      E_Amenable  92 13.9393939
+17:             0     0.8               M  84 12.7272727
+18:             0     0.8        E_Random   6  0.9090909
+19:             1     0.2   Tie_Multi_Tip 175 26.5151515
+20:             1     0.2    No_Spillover 170 25.7575758
+21:             1     0.2               M 168 25.4545455
+22:             1     0.2     E_Resistant 119 18.0303030
+23:             1     0.2        E_Random  28  4.2424242
+24:             1     0.5   Tie_Multi_Tip 386 58.4848485
+25:             1     0.5     E_Resistant 118 17.8787879
+26:             1     0.5               M  87 13.1818182
+27:             1     0.5    No_Spillover  50  7.5757576
+28:             1     0.5        E_Random  19  2.8787879
+29:             1     0.8   Tie_Multi_Tip 530 80.3030303
+30:             1     0.8     E_Resistant  84 12.7272727
+31:             1     0.8               M  39  5.9090909
+32:             1     0.8    No_Spillover   6  0.9090909
+33:             1     0.8        E_Random   1  0.1515152
+    targetSuccess phi_ref best_adopt_ties   N  share_pct
+
+7. STAGE 2 TIE COMPOSITION BREAKDOWN (phi = 0.20 and 0.50):
+    TS phi           tie_members n_envs pct_ties pct_660
+ 1:  0 0.2     Amen + Rand + Res     36     63.2     5.5
+ 2:  0 0.2           Amen + Rand     15     26.3     2.3
+ 3:  0 0.2              Amen + M      3      5.3     0.5
+ 4:  0 0.2            Rand + Res      2      3.5     0.3
+ 5:  0 0.2            Amen + Res      1      1.8     0.2
+ 6:  0 0.5     Amen + Rand + Res    133     82.1    20.2
+ 7:  0 0.5            Rand + Res     10      6.2     1.5
+ 8:  0 0.5            Amen + Res      8      4.9     1.2
+ 9:  0 0.5           Amen + Rand      4      2.5     0.6
+10:  0 0.5              Rand + M      3      1.9     0.5
+11:  0 0.5              Amen + M      3      1.9     0.5
+12:  0 0.5               Res + M      1      0.6     0.2
+13:  1 0.2 Amen + Rand + Res + M     55     31.4     8.3
+14:  1 0.2     Amen + Rand + Res     38     21.7     5.8
+15:  1 0.2               Res + M     32     18.3     4.8
+16:  1 0.2            Rand + Res     29     16.6     4.4
+17:  1 0.2        Rand + Res + M     15      8.6     2.3
+18:  1 0.2              Amen + M      4      2.3     0.6
+19:  1 0.2        Amen + Res + M      1      0.6     0.2
+20:  1 0.2       Amen + Rand + M      1      0.6     0.2
+21:  1 0.5     Amen + Rand + Res    143     37.0    21.7
+22:  1 0.5 Amen + Rand + Res + M    102     26.4    15.5
+23:  1 0.5            Rand + Res     59     15.3     8.9
+24:  1 0.5               Res + M     58     15.0     8.8
+25:  1 0.5        Rand + Res + M     17      4.4     2.6
+26:  1 0.5            Amen + Res      5      1.3     0.8
+27:  1 0.5        Amen + Res + M      2      0.5     0.3
+    TS phi           tie_members n_envs pct_ties pct_660
+
+8. MINIMUM-COST TIPPING STRATEGY ACROSS 660 ENVIRONMENTS:
+    targetSuccess min_cost_strategy   N  share_pct
+ 1:             0        Never_Tips 300 45.4545455
+ 2:             0      M_2_Managers 168 25.4545455
+ 3:             0     Tie_Employees 109 16.5151515
+ 4:             0       E_Resistant  38  5.7575758
+ 5:             0          E_Random  25  3.7878788
+ 6:             0        E_Amenable  20  3.0303030
+ 7:             1      M_2_Managers 266 40.3030303
+ 8:             1       E_Resistant 257 38.9393939
+ 9:             1     Tie_Employees 135 20.4545455
+10:             1          E_Random   2  0.3030303
+=========================================================================

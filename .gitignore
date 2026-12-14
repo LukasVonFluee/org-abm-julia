@@ -1,0 +1,19 @@
+# macOS and editor metadata
+.DS_Store
+.Rhistory
+.RData
+.Rproj.user/
+*.tmp
+
+# Validation-only smoke test outputs (regenerate via run_simulation.jl --smoke)
+results/smoke/
+figures/smoke_checks/
+
+# Large production simulation outputs (distributed via GitHub Release v1.0.0)
+results/full/
+
+# Third-party published PDFs and internal drafts (do not commit to Git history)
+literature/
+
+# Local staging folder for GitHub Release archives
+release_assets/

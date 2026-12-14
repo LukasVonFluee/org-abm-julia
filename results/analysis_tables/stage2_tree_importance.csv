@@ -1,0 +1,19 @@
+parameter,importance,share_pct,label,regime,phi_ref,n_unique_winner,pruned_accuracy
+probOut,38.642878046202,43.8426744886189,Outgroup interaction (probOut),Soft (TS = 0),0.2,314,0.828025477707007
+wE_inE,33.0650380048971,37.514278736415,Employee peer weight (wE_inE),Soft (TS = 0),0.2,314,0.828025477707007
+g_amen_pref,7.71050454921422,8.74803219082279,More amenable group (max),Soft (TS = 0),0.2,314,0.828025477707007
+g_res_pref,6.79837646224743,7.71316789419873,More resistant group (min),Soft (TS = 0),0.2,314,0.828025477707007
+wM_M,1.92307692307692,2.18184668994454,Manager peer weight (wM_M),Soft (TS = 0),0.2,314,0.828025477707007
+probOut,85.173288783481,57.2809240449588,Outgroup interaction (probOut),Hard (TS = 1),0.2,315,0.907936507936508
+wE_inE,61.0215229704216,41.0383263614724,Employee peer weight (wE_inE),Hard (TS = 1),0.2,315,0.907936507936508
+g_amen_pref,2.29090909090909,1.54068712743801,More amenable group (max),Hard (TS = 1),0.2,315,0.907936507936508
+g_res_pref,0.208264462809918,0.140062466130728,More resistant group (min),Hard (TS = 1),0.2,315,0.907936507936508
+probOut,46.8578430063439,37.3334154763529,Outgroup interaction (probOut),Soft (TS = 0),0.5,307,0.788273615635179
+wE_inE,36.5751099914814,29.1407732366258,Employee peer weight (wE_inE),Soft (TS = 0),0.5,307,0.788273615635179
+g_amen_pref,20.5957929821112,16.4094471092493,More amenable group (max),Soft (TS = 0),0.5,307,0.788273615635179
+wM_M,11.8891990341784,9.47257446664679,Manager peer weight (wM_M),Soft (TS = 0),0.5,307,0.788273615635179
+g_res_pref,9.59385830863174,7.64378971112515,More resistant group (min),Soft (TS = 0),0.5,307,0.788273615635179
+probOut,58.9693895379826,54.3675176714955,Outgroup interaction (probOut),Hard (TS = 1),0.5,224,0.90625
+wE_inE,43.7381451612903,40.3248939594879,Employee peer weight (wE_inE),Hard (TS = 1),0.5,224,0.90625
+g_amen_pref,3.06167016129032,2.82274257716416,More amenable group (max),Hard (TS = 1),0.5,224,0.90625
+g_res_pref,2.69517251692343,2.48484579185244,More resistant group (min),Hard (TS = 1),0.5,224,0.90625

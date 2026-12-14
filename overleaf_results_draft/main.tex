@@ -1,0 +1,530 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.15cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\setlength{\parskip}{0.42em}
+\setlength{\parindent}{0pt}
+
+\title{\textbf{Norm Interventions, Social Tipping, and Cultural Polarisation in Two-Group Organisations}\\[0.35em]
+\large Standalone Production Results Report ($n_{\mathrm{sim}} = 100$, $4{,}092{,}000$ Simulated Trajectories)}
+\author{NormsABM Research Team}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We evaluate how targeted behavioral interventions induce organisation-wide norm shifts, or stall in lock-in and cultural polarisation, across $660$ distinct two-group organisational environments ($40{,}920$ parameter cells and $4{,}092{,}000$ simulated trajectories). Starting from a strict status-quo (SQ) equilibrium at $t = 0$, interventions convert targeted managers or employees at $t = 1$ under either soft compliance (stochastic conversion decreasing in personal resistance) or hard compliance (guaranteed permanent conversion). Four core findings emerge. First, intervention compliance reverses the optimal employee targeting rule. Under soft interventions, targeting amenable employees produces the highest final adoption because compliant responders are easiest to convert. Under hard interventions, targeting resistant employees maximizes both social spillover ($74.3\%$ versus $40.4\%$ for amenable targeting at $\phi = 0.50$) and full tipping ($72.9\%$ versus $37.9\%$) while yielding the lowest relative $F_{ST}$ polarisation ($8.9\%$ versus $30.4\%$). Second, targeting only the two formal managers matches or beats large employee interventions whenever employees place high weight on their ingroup manager ($w_{E,\mathrm{in}E} = 0.2$), winning $40.3\%$ of all environments on a minimum-cost basis under hard compliance and $25.5\%$ under soft compliance. Third, exact orthogonal $7$-factor coalition Shapley attributions and balanced factorial ANOVA agree one-to-one that the $15$-level group preference pair is the primary structural determinant of tipping ($28.1\%$ of Mean $|\mathrm{SHAP}|$), spillover ($31.8\%$), and relative $F_{ST}$ polarisation ($34.4\%$), followed by intervention size $\phi$ and compliance regime. Fourth, environments that fail to tip under soft interventions split into two structurally opposite regimes that require opposite remedies. Lowering cross-group contact rescues $18.6\%$ of SQ-locked environments and $0.0\%$ of polarisation-prone environments, whereas raising cross-group contact rescues $37.7\%$ of polarisation-prone environments and only $0.6\%$ of SQ-locked environments.
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+% ==============================================================================
+\section{Model Setup, Variable Encoding, and Reading Guide}
+% ==============================================================================
+
+Each simulated organisation comprises $N = 100$ employees partitioned equally into $G = 2$ functional groups of $50$ employees, plus $1$ dedicated formal manager per group ($102$ agents total). In every period $t \in \{1, \dots, 100\}$, each agent chooses between the incumbent status-quo norm ($\mathrm{SQ} = 0$) and an alternative norm ($\mathrm{Alt} = 1$). Every employee $i$ holds a fixed individual resistance threshold $x_i \in (0.04, 1)$ drawn from one of five Panel~E ($\kappa = \alpha + \beta = 20$) Beta distributions via equal-probability quantile-bin averaging over $500{,}000$ Monte Carlo draws per group realisation (Figure~\ref{fig:distributions}). The dedicated manager of each group receives the exact mean threshold of that group's $50$ employees ($x_{M,g} = \bar{x}_g$).
+
+\subsection{Behavioral Micro-Foundations and Belief Updating}
+
+Untargeted employees and managers form perceived adoption beliefs $q_i \in [0, 1]$ from the previous period's choices and play a deterministic best response to pairwise coordination payoffs ($a = 0.75$, $b = 0.0$, $d = 1.0$). Playing $\mathrm{SQ}$ yields expected payoff $(1 - q_i)(a + x_i) + q_i(b + x_i)$, whereas playing $\mathrm{Alt}$ yields $(1 - q_i)a + q_i d$. Because $d - b = 1.0$, the switching condition $\mathbb{E}[\pi_i(\mathrm{Alt})] \ge \mathbb{E}[\pi_i(\mathrm{SQ})]$ simplifies exactly to
+\begin{equation}
+  \mathrm{choice}_i(t) = 1 \iff q_i(t) \ge x_i.
+  \label{eq:switch_rule}
+\end{equation}
+Lower values of $x_i$ therefore denote greater amenability to adopting $\mathrm{Alt}$, whereas values near $1$ denote strong resistance. Every trajectory starts at $t = 0$ in the unanimous status-quo baseline ($\mathrm{choice}_i(0) = 0$ for all agents). Because every realised threshold satisfies $\min_i x_i > 0.04$, all-$\mathrm{SQ}$ is a strict Nash equilibrium in every parameter cell.
+
+Agents observe all $49$ ingroup peers, all $50$ outgroup employees, and formal managers. Let $\bar{c}_{-i,g}$ denote the mean $\mathrm{Alt}$ choice among employee $i$'s $49$ ingroup peers, let $c_{M,g}$ denote the choice of group $g$'s manager, and let $\bar{c}_{\mathrm{out},g}$ denote the mean $\mathrm{Alt}$ choice among the $50$ employees in the other group. Employee $i$'s belief combines ingroup and outgroup signals through the outgroup interaction probability $\mathrm{probOut} \in \{0.0, 0.1, \dots, 1.0\}$,
+\begin{equation}
+  q_i(t) = (1 - \mathrm{probOut})\!\left[w_{E,\mathrm{in}E}\,\bar{c}_{-i,g}(t-1) + (1 - w_{E,\mathrm{in}E})\,c_{M,g}(t-1)\right] + \mathrm{probOut}\,\bar{c}_{\mathrm{out},g}(t-1),
+  \label{eq:emp_belief}
+\end{equation}
+where $w_{E,\mathrm{in}E} \in \{0.2, 0.8\}$ controls how strongly employees weight ingroup peers relative to their ingroup manager ($w_{E,\mathrm{in}E} = 0.2$ means employees place $80\%$ of their ingroup weight on their manager, whereas $w_{E,\mathrm{in}E} = 0.8$ means they place $80\%$ on peers). Each manager $m$ of group $g$ updates belief $q_m(t)$ by combining all $50$ ingroup employees with the peer manager $c_{M,-g}$ via $w_{M,M} \in \{0.2, 0.8\}$,
+\begin{equation}
+  q_m(t) = (1 - w_{M,M})\,\bar{c}_{g}(t-1) + w_{M,M}\,c_{M,-g}(t-1).
+  \label{eq:mgr_belief}
+\end{equation}
+
+\subsection{Intervention Timing, Targeting Rules, and Factorial Grid}
+
+At period $t = 1$, a single intervention targets either both formal managers ($\mathrm{M}$, $2$ agents total) or a share $\phi \in \{0.1, 0.2, \dots, 1.0\}$ of all $100$ employees ($\lfloor 100\phi \rfloor$ employees). Employee targeting selects either the lowest-$x_i$ employees across the firm ($\mathrm{E\_Amenable}$), the highest-$x_i$ employees ($\mathrm{E\_Resistant}$), or a uniform random sample without replacement ($\mathrm{E\_Random}$). Under hard compliance ($\mathrm{targetSuccess} = 1$), every targeted agent becomes a permanent responder ($\mathrm{respond}_i = 1$). Under soft compliance ($\mathrm{targetSuccess} = 0$), each targeted agent $i$ becomes a permanent responder independently with probability $1 - x_i$. Permanent responders receive guaranteed payoff $h = 2.0$ for $\mathrm{Alt}$ (versus $g = 0.0$ for $\mathrm{SQ}$), so they switch to $\mathrm{Alt}$ at $t = 1$ and remain at $\mathrm{Alt}$ through $t = 100$. Because belief updating at $t = 1$ reads $t = 0$ choices ($q_i(1) = 0$), period $t = 1$ records direct intervention responders prior to any social learning, and periods $t = 2$ through $t = 100$ capture pure social diffusion.
+
+Crossing all $15$ canonical unordered group preference pairs, $11$ levels of $\mathrm{probOut}$, $2$ levels of $w_{E,\mathrm{in}E}$, and $2$ levels of $w_{M,M}$ defines $660$ unique organisational environments. Crossing those $660$ environments with $2$ compliance regimes and $31$ intervention arms ($3$ employee targets $\times 10$ levels of $\phi$, plus deduplicated manager arm $\mathrm{M}$) yields $40{,}920$ parameter cells and $4{,}092{,}000$ trajectories at $n_{\mathrm{sim}} = 100$ replications per cell.
+
+\subsection{Canonical Group-Pair Coding, Heatmaps, and Decision-Tree Splits}
+
+Every single group takes one of five ordered preference shapes coded from $-2$ to $+2$ (Table~\ref{tab:design}, Panel~A). Extreme-left skew ($\mathrm{EL} = -2$, mean $x_i = 0.800$) concentrates resistance thresholds near $1$, whereas extreme-right skew ($\mathrm{ER} = +2$, mean $x_i = 0.200$) concentrates thresholds near $0$. Because Group~1 and Group~2 labels are interchangeable in a symmetric two-group firm, there are $15$ distinct unordered group pairs ($5$ homogeneous pairs and $10$ heterogeneous pairs). Every pair is oriented canonically by sorting its two numeric codes into two relative order statistics,
+\begin{equation}
+  g_{\mathrm{res}} = \min(g_1, g_2) \quad\text{and}\quad g_{\mathrm{amen}} = \max(g_1, g_2),
+  \label{eq:pair_order}
+\end{equation}
+written in figure axes and tree labels as \texttt{g\_res\_pref} (more resistant group in the pair, $\min$) and \texttt{g\_amen\_pref} (more amenable group in the pair, $\max$). Neither variable is restricted to resistant or amenable shapes on its own. Both variables span the full five-point scale from $-2$ ($\mathrm{EL}$) to $+2$ ($\mathrm{ER}$), subject only to the ordering $g_{\mathrm{res}} \le g_{\mathrm{amen}}$ (Table~\ref{tab:design}, Panel~B). In the pair $\mathrm{MR}\text{-}\mathrm{ER}$, for example, the more resistant group is $\mathrm{MR}$ ($g_{\mathrm{res}} = +1$, mean $x_i = 0.350$) and the more amenable group is $\mathrm{ER}$ ($g_{\mathrm{amen}} = +2$, mean $x_i = 0.200$). Knowing $g_{\mathrm{res}} = +1$ immediately implies that the second group must be at least as amenable ($g_{\mathrm{amen}} \in \{+1, +2\}$, leaving only $\mathrm{MR}\text{-}\mathrm{MR}$ and $\mathrm{MR}\text{-}\mathrm{ER}$). Knowing $g_{\mathrm{amen}} = -1$ ($\mathrm{ML}$) immediately implies that the more resistant group must be $\mathrm{EL}$ or $\mathrm{ML}$, pinning both groups inside the resistant half of the spectrum.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Panel~E ($\kappa = 20$) Beta Shapes, Illustrative Pair Order Statistics, and Factorial Grid.}
+  \label{tab:design}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{@{}lccc>{\raggedright\arraybackslash}p{5.3cm}@{}}
+    \toprule
+    \multicolumn{5}{@{}l}{\textbf{Panel A. Five Group Preference Distributions (Single-Group Resistance Thresholds $x_i$)}} \\
+    \midrule
+    \textbf{Group shape} & \textbf{Beta$(\alpha, \beta)$} & \textbf{Mode} & \textbf{Mean $x_i$} & \textbf{Behavioral interpretation} \\
+    \midrule
+    $\mathrm{EL}$ ($-2$)  & $\mathrm{Beta}(16, 4)$  & $0.833$ & $0.800$ & Extreme-left skew, thresholds near $1$ (resistant) \\
+    $\mathrm{ML}$ ($-1$)  & $\mathrm{Beta}(13, 7)$  & $0.667$ & $0.650$ & Modest-left skew (moderate resistance) \\
+    $\mathrm{SYM}$ ($0$)  & $\mathrm{Beta}(10, 10)$ & $0.500$ & $0.500$ & Symmetric thresholds centered at $0.500$ \\
+    $\mathrm{MR}$ ($+1$)  & $\mathrm{Beta}(7, 13)$  & $0.333$ & $0.350$ & Modest-right skew (moderate amenability) \\
+    $\mathrm{ER}$ ($+2$)  & $\mathrm{Beta}(4, 16)$  & $0.167$ & $0.200$ & Extreme-right skew, thresholds near $0$ (amenable) \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textbf{Panel B. Examples Mapping Unordered Pairs to Relative Order Statistics $(g_{\mathrm{res}}, g_{\mathrm{amen}})$}} \\
+    \midrule
+    \textbf{Canonical pair} & \textbf{$g_{\mathrm{res}}$ (min)} & \textbf{$g_{\mathrm{amen}}$ (max)} & \shortstack{\textbf{Mean / Gap}\\\textbf{($\Delta\bar{x}$)}} & \textbf{What the pair implies} \\
+    \midrule
+    $\mathrm{EL}\text{-}\mathrm{EL}$   & $-2$ ($\mathrm{EL}$)  & $-2$ ($\mathrm{EL}$)  & $-2.0$ / $0$ ($0.00$) & Both groups highly resistant \\
+    $\mathrm{EL}\text{-}\mathrm{ML}$   & $-2$ ($\mathrm{EL}$)  & $-1$ ($\mathrm{ML}$)  & $-1.5$ / $1$ ($0.15$) & Even the more amenable group resists Alt \\
+    $\mathrm{EL}\text{-}\mathrm{ER}$   & $-2$ ($\mathrm{EL}$)  & $+2$ ($\mathrm{ER}$)  & $0.0$ / $4$ ($0.60$)  & Maximal ideological divide across groups \\
+    $\mathrm{SYM}\text{-}\mathrm{SYM}$ & $0$ ($\mathrm{SYM}$)  & $0$ ($\mathrm{SYM}$)  & $0.0$ / $0$ ($0.00$)  & Homogeneous neutral organisation \\
+    $\mathrm{MR}\text{-}\mathrm{ER}$   & $+1$ ($\mathrm{MR}$)  & $+2$ ($\mathrm{ER}$)  & $+1.5$ / $1$ ($0.15$) & Both amenable, with $\mathrm{MR}$ as pair min \\
+    $\mathrm{ER}\text{-}\mathrm{ER}$   & $+2$ ($\mathrm{ER}$)  & $+2$ ($\mathrm{ER}$)  & $+2.0$ / $0$ ($0.00$) & Both groups highly amenable \\
+    \midrule
+    \multicolumn{5}{@{}p{0.96\textwidth}@{}}{\textbf{Factorial grid ($40{,}920$ cells, $n_{\mathrm{sim}} = 100$, $4{,}092{,}000$ trajectories).} $15$ canonical unordered pairs ($g_{\mathrm{res}} \le g_{\mathrm{amen}}$) $\times$ $11$ outgroup probabilities $\mathrm{probOut} \in \{0.0, 0.1, \dots, 1.0\}$ $\times$ $2$ employee peer weights $w_{E,\mathrm{in}E} \in \{0.2, 0.8\}$ $\times$ $2$ manager peer weights $w_{M,M} \in \{0.2, 0.8\}$ give $660$ organisational environments. Each environment is crossed with $\mathrm{targetSuccess} \in \{0, 1\}$, employee targets $\{\mathrm{E\_Amenable}, \mathrm{E\_Random}, \mathrm{E\_Resistant}\}$ across $\phi \in \{0.1, \dots, 1.0\}$, and formal managers $\mathrm{M}$ ($2$ managers).} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{How to read lower-triangle heatmaps.} Figures~\ref{fig:stage1_maps} and~\ref{fig:stage2_maps} arrange all $15$ canonical group pairs across a $5 \times 5$ outer facet grid populated exclusively on the lower triangle ($g_{\mathrm{res}} \le g_{\mathrm{amen}}$). Outer columns along the top strips ($\mathrm{EL\ (-2)}$ through $\mathrm{ER\ (+2)}$) index the more resistant group $g_{\mathrm{res}}$ ($\min$), and outer rows along the right strips index the more amenable group $g_{\mathrm{amen}}$ ($\max$). Inside each of the $15$ subpanels, the bottom inner horizontal axis varies outgroup contact $\mathrm{probOut}$ from $0.0$ to $1.0$ across $11$ tiles, and the left inner vertical axis stacks the four peer-weight pairs $(w_{E,\mathrm{in}E}, w_{M,M})$ from \texttt{E0.2, M0.2} up to \texttt{E0.8, M0.8}. Outer facet titles sit along the top and right edges beside the strips so inner and outer axes remain visually distinct.
+
+\textbf{How to read half-integer splits in decision trees.} Decision trees produced by \texttt{rpart} treat discrete ordered parameters as numeric values and place every binary cut at the exact midpoint between two adjacent grid points. Every half-integer threshold therefore translates directly back to discrete labels. On preferences, \texttt{g\_amen\_pref >= 1.5} selects $\mathrm{ER}$ ($+2$) alone, \texttt{g\_amen\_pref >= 0.5} selects $\mathrm{MR}$ or $\mathrm{ER}$ ($+1$ or $+2$), \texttt{g\_res\_pref >= -0.5} selects $\mathrm{SYM}$, $\mathrm{MR}$, or $\mathrm{ER}$ ($0$, $+1$, or $+2$), and \texttt{g\_res\_pref < -1.5} selects $\mathrm{EL}$ ($-2$) alone. On network weights, \texttt{probOut < 0.35} selects $\mathrm{probOut} \le 0.3$, \texttt{probOut >= 0.25} selects $\mathrm{probOut} \ge 0.3$, and \texttt{wE\_inE >= 0.5} selects peer-oriented employees ($0.8$) versus manager-oriented employees ($0.2$).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{distributions_theoretical_vs_realised_5x3.pdf}
+  \caption{\textbf{Theoretical Panel~E ($\kappa = 20$) Beta distributions and realised quantile-bin populations.} Column~1 displays the five analytical Beta densities from Extreme Right ($\mathrm{ER}$, mean $0.200$, amenable) to Extreme Left ($\mathrm{EL}$, mean $0.800$, resistant). Column~2 overlays the realised $50$-employee equal-probability quantile-bin means ($500{,}000$ Monte Carlo draws per group) and the dedicated mean-threshold manager $x_M$. Column~3 verifies agreement between the realised empirical cumulative distribution function and the exact Beta CDF. Every realised employee threshold exceeds the status-quo stability bound $x_i > 0.04$ (red dotted line).}
+  \label{fig:distributions}
+\end{figure}
+
+% ==============================================================================
+\section{Outcome Metrics and Statistical Methodology}
+% ==============================================================================
+
+All primary metrics are computed at the individual trajectory level across all $4{,}092{,}000$ runs before aggregating to cell means ($40{,}920$ cells). Let $p_1(t)$ and $p_2(t)$ denote the $\mathrm{Alt}$ adoption shares in the more resistant and more amenable employee groups at period $t$, and let $s_t = \bar{p}(t) = \frac{1}{2}(p_1(t) + p_2(t))$ denote overall employee $\mathrm{Alt}$ adoption.
+
+\subsection{Normalised Spillover}
+
+Because direct responders stay permanently at $\mathrm{Alt}$, every trajectory satisfies $s_{100} \ge s_1$. Normalised spillover measures the fraction of untargeted or initially non-compliant employees at $t = 1$ who subsequently adopt $\mathrm{Alt}$ through social learning by $t = 100$. Using $\phi_{\mathrm{eff}} = s_1$ and $p = s_{100}$, the normalised behavior-change metric sets $\mathrm{diff} = p - \phi_{\mathrm{eff}}$, returns $0$ when $|\mathrm{diff}| \le 10^{-8}$, divides by $1 - \phi_{\mathrm{eff}}$ when $\phi_{\mathrm{eff}} \in (10^{-8}, 1 - 10^{-8})$ and $p > \phi_{\mathrm{eff}}$, and uses denominator $1$ when $\phi_{\mathrm{eff}} = 0$ (targeting managers $\mathrm{M}$, where $s_1 = 0$). Across all runs with $s_1 < 1$, this formula matches
+\begin{equation}
+  \mathrm{Spillover}_{\mathrm{norm}} = \frac{s_{100} - s_1}{1 - s_1} \in [0, 1]
+  \label{eq:norm_spillover}
+\end{equation}
+to machine precision ($< 10^{-12}$). At $\phi = 1.0$ under hard compliance ($\mathrm{targetSuccess} = 1$), all $100$ employees convert directly at $t = 1$ ($s_1 = s_{100} = 1$), leaving zero untargeted employees. In summary plots and regression analyses we treat $s_1 = 1$ as undefined ($\mathrm{NA}$) so averages across $\phi$ are not biased downward by a cell where spillover is impossible, while archiving the legacy $0$-valued boundary version alongside it in \texttt{cell\_level\_metrics.csv}.
+
+\subsection{Relative \texorpdfstring{$F_{ST}$}{FST} Polarisation and Social-Learning Polarisation Change}
+
+To measure cross-group behavioral segregation consistently across adoption levels, we implement the biallelic Wright $F_{ST}$ ratio normalized by its theoretical maximum given overall adoption $\bar{p}$. Whenever $\bar{p} \le 10^{-8}$ or $\bar{p} \ge 1 - 10^{-8}$, $F_{ST}$ returns $0$. For all interior adoption levels,
+\begin{equation}
+  F_{ST}(p_1, p_2) = \operatorname{clamp}_{[0,1]}\!\left(\frac{\frac{1}{4}(p_1 - p_2)^2}{\bar{p}(1 - \bar{p})}\right) = \frac{H_T - H_S}{H_T},
+  \label{eq:fst}
+\end{equation}
+where $H_T = 2\bar{p}(1 - \bar{p})$ is pooled population choice heterozygosity and $H_S = p_1(1 - p_1) + p_2(1 - p_2)$ is mean within-group heterozygosity. For two equal-sized groups with overall adoption $\bar{p}$, the most lopsided possible assignment places $(0, 2\bar{p})$ when $\bar{p} \le 0.5$ and $(1, 2\bar{p} - 1)$ when $\bar{p} > 0.5$, yielding maximum achievable differentiation
+\begin{equation}
+  F_{ST,\max}(\bar{p}) = \begin{cases}
+    \dfrac{\bar{p}}{1 - \bar{p}} & \text{if } 10^{-8} < \bar{p} \le 0.5, \\[8pt]
+    \dfrac{1 - \bar{p}}{\bar{p}} & \text{if } 0.5 < \bar{p} < 1 - 10^{-8}, \\[6pt]
+    0 & \text{otherwise.}
+  \end{cases}
+  \label{eq:fst_max}
+\end{equation}
+Relative $F_{ST}$ polarisation equals $0$ when $F_{ST,\max} \le 10^{-8}$, and equals $\operatorname{clamp}_{[0,1]}(F_{ST} / F_{ST,\max})$ otherwise. Algebraically, for two equal-sized groups with interior $\bar{p}$, the factor $\bar{p}(1 - \bar{p})$ cancels identically, giving
+\begin{equation}
+  F_{ST,\mathrm{rel}} = \left(\frac{|p_1 - p_2|}{\min(2\bar{p}, 2(1 - \bar{p}))}\right)^2.
+  \label{eq:fst_rel_id}
+\end{equation}
+Relative $F_{ST}$ measures the squared share of maximum feasible segregation realized at overall adoption $\bar{p}$ and evaluates cleanly to $0$ at both unanimous $\mathrm{SQ}$ and unanimous $\mathrm{Alt}$ (zero missing values across all $4{,}092{,}000$ runs). Because $F_{ST,\mathrm{rel}}$ conditions on realised overall adoption $\bar{p}$, a run ending at $0\%$ adoption in Group~1 and $20\%$ adoption in Group~2 ($\bar{p} = 0.10$) scores $F_{ST,\mathrm{rel}} = 1.00$, since every adopter resides in a single group. By contrast, an earlier intervention-constrained metric divided $|p_1(100) - p_2(100)|$ by the maximum attainable absolute gap $1 - \min(p_1(1), p_2(1))$, measuring closeness to a full $0\%$ versus $100\%$ divide (both metric families are stored side by side in \texttt{cell\_level\_metrics.csv}).
+
+Normalised change from baseline $f_{\mathrm{pre}}$ to final $f_{\mathrm{post}}$ with $d = f_{\mathrm{post}} - f_{\mathrm{pre}}$ is defined on $[-1, 1]$ by
+\begin{equation}
+  \Delta F_{ST,\mathrm{norm}}(f_{\mathrm{pre}}, f_{\mathrm{post}}) = \begin{cases}
+    \dfrac{d}{1 - f_{\mathrm{pre}}} & \text{if } d > 10^{-8} \text{ and } f_{\mathrm{pre}} < 1 - 10^{-8}, \\[8pt]
+    \dfrac{d}{f_{\mathrm{pre}}} & \text{if } d < -10^{-8} \text{ and } f_{\mathrm{pre}} > 10^{-8}, \\[6pt]
+    0 & \text{otherwise.}
+  \end{cases}
+  \label{eq:cfst_norm}
+\end{equation}
+Evaluated against the $t = 0$ all-$\mathrm{SQ}$ baseline ($f_{\mathrm{pre}} = 0$), $\Delta F_{ST,\mathrm{norm}}(t_0 \to t_{100})$ reduces identically to $F_{ST,\mathrm{rel}}(100) \in [0, 1]$. Evaluated against $t = 1$ direct responders ($f_{\mathrm{pre}} = F_{ST,\mathrm{rel}}(1)$), $\Delta F_{ST,\mathrm{norm}}(t_1 \to t_{100}) \in [-1, 1]$ isolates whether social learning amplified ($> 0$) or healed ($< 0$) the mechanical targeting segregation introduced at $t = 1$.
+
+When stratifying polarisation by ideological distance between groups (Figure~\ref{fig:polarisation}), we group the $15$ pairs by their integer preference gap $g_{\mathrm{amen}} - g_{\mathrm{res}} \in \{0, 1, 2, 3, 4\}$. Because each adjacent Panel~E Beta step shifts the group mean threshold by exactly $0.15$, the five bins $\mathrm{Gap\ 0}$ through $\mathrm{Gap\ 4}$ correspond to exact mean threshold separations $\Delta \bar{x} = 0.00$ ($5$ homogeneous pairs), $0.15$ ($4$ one-step pairs), $0.30$ ($3$ two-step pairs), $0.45$ ($2$ three-step pairs, $\mathrm{EL}\text{-}\mathrm{MR}$ and $\mathrm{ML}\text{-}\mathrm{ER}$), and $0.60$ ($1$ maximally divergent pair, $\mathrm{EL}\text{-}\mathrm{ER}$).
+
+\subsection{Equilibrium Regimes, Payoff Inequality, Decision Trees, and Exact SHAP}
+
+\textbf{Two complementary equilibrium taxonomies.} We classify every trajectory under two lenses (Figure~\ref{fig:regimes}). The fixed $80/20$ final-state taxonomy compares period $t = 100$ directly against the $t = 0$ all-$\mathrm{SQ}$ baseline ($\mathrm{Full\ Alt}$ if both groups reach $\ge 80\%$, $\mathrm{SQ}$ if both remain $\le 20\%$, $\mathrm{Polarization}$ if one reaches $\ge 80\%$ while the other stays $\le 20\%$, and $\mathrm{Partial}$ otherwise). Because a large hard intervention at $t = 1$ can push adoption past $20\%$ or $80\%$ without any peer diffusion, the spillover-adjusted taxonomy isolates genuine social learning between $t = 1$ and $t = 100$ using raw spillover $s_{100} - s_1$. It retains $\mathrm{Full\ Tipping}$ ($\ge 80\%$ in both groups) and $\mathrm{Polarization}$ ($\ge 60$ percentage-point gap with at least one group $\ge 80\%$), and separates remaining runs into $\mathrm{Partial\ Spillover}$ ($s_{100} - s_1 > 0.05$) and $\mathrm{No\text{-}Spillover\ Lock\text{-}In}$ ($s_{100} - s_1 \le 0.05$).
+
+\textbf{Payoff inequality change ($\Delta \mathrm{Gini}$).} In Figure~\ref{fig:welfare}, $\Delta \mathrm{Gini}$ measures the temporal change from $t = 0$ to $t = 100$ in the average of the two groups' within-group payoff Gini coefficients,
+\begin{equation}
+  \Delta \mathrm{Gini} = \frac{1}{2}\left[\mathrm{Gini}_1(100) + \mathrm{Gini}_2(100)\right] - \frac{1}{2}\left[\mathrm{Gini}_1(0) + \mathrm{Gini}_2(0)\right].
+  \label{eq:delta_gini}
+\end{equation}
+It quantifies how much payoff dispersion grows inside each group over time, not a payoff gap between Group~1 and Group~2. At $t = 0$, unanimous $\mathrm{SQ}$ yields payoff $a + x_i = 0.75 + x_i$ for every employee, producing low baseline within-group Gini values of $0.043$ to $0.051$.
+
+\textbf{Cross-validated \texttt{rpart} decision trees.} Stage-1 and Stage-2 diagnostic trees use recursive partitioning (\texttt{rpart}), which splits the $660$ environments on single-parameter thresholds maximizing Gini impurity reduction (classification trees) or squared-error reduction (regression tree on $\phi^*$). To prevent overfitting tiny boundaries, \texttt{rpart} evaluates a nested sequence of complexity penalties using $10$-fold cross-validation (\texttt{xval = 10}), estimating out-of-sample error (\texttt{xerror}) and its standard error (\texttt{xstd}). Pruning applies the standard $1$-SE rule, retaining the smallest tree whose cross-validated error remains within one standard error of the minimum error. Because every split operates strictly on real observed environments ($g_{\mathrm{res}} \le g_{\mathrm{amen}}$), encoding group pairs via $(g_{\mathrm{res}}, g_{\mathrm{amen}})$ is statistically exact inside decision trees and lower-triangle heatmaps.
+
+\textbf{Balanced ANOVA versus Exact On-Manifold Coalition Shapley Values.} To quantify parameter importance globally and within Stage~1 and Stage~2 without statistical distortion, we combine exact balanced factorial ANOVA with exact coalition Shapley values (SHAP) on \texttt{ranger} random forests ($250$ trees). Derived from cooperative game theory, a parameter's Shapley value $\phi_j(x)$ averages its marginal contribution $v(S \cup \{j\}) - v(S)$ to the model prediction $f(x)$ over every possible subset $S$ of the remaining parameters. Every run verifies the Shapley efficiency axiom, confirming that parameter attributions sum identically to $f(x) - \mathbb{E}[f(X)]$ across every single cell (threshold $< 10^{-10}$, with realised maximum errors below $7 \times 10^{-16}$).
+
+A subtle statistical constraint governs how group preferences enter Shapley calculations. Because $g_{\mathrm{res}} \le g_{\mathrm{amen}}$ holds across all $15$ pairs, the two order statistics are positively correlated ($r = 0.50$), and the upper triangle ($g_{\mathrm{res}} > g_{\mathrm{amen}}$) never occurs in the simulation. Permuting $g_{\mathrm{res}}$ and $g_{\mathrm{amen}}$ independently (as naive interventional SHAP does) synthesizes impossible off-manifold pairs where the more resistant group has a higher amenability score than the more amenable group. We resolve this cleanly with two complementary, statistically valid analyses.
+\begin{enumerate}
+  \item \textbf{Orthogonal factor encoding with the $15$-level group pair (\texttt{pair\_pref\_label}).} Our primary global SHAP (Figure~\ref{fig:global_imp}, Panel~A, $2^7 = 128$ exact coalitions), Stage-1 SHAP (Figure~\ref{fig:stage1_shap}, Panel~A, $2^4 = 16$ exact coalitions on the complete $15 \times 11 \times 2 \times 2 = 660$ Cartesian grid), and Stage-2 SHAP (Figure~\ref{fig:stage2_shap}, $2^4 = 16$ exact coalitions) treat the $15$ unordered group pairs as a single categorical factor using optimal factor ordering in \texttt{ranger} (\texttt{respect.unordered.factors = "order"}). This matches balanced factorial ANOVA one-to-one on the exact same factors with zero off-manifold points.
+  \item \textbf{Exact on-manifold conditional $(g_{\mathrm{res}}, g_{\mathrm{amen}})$ decomposition.} To separate the role of the more resistant group ($\min$) from the more amenable group ($\max$) without generating impossible pairs, we compute exact empirical conditional expectations $v(S) = \mathbb{E}[f(X) \mid X_S = x_S]$ strictly across observed $g_{\mathrm{res}} \le g_{\mathrm{amen}}$ rows ($2^8 = 256$ coalitions globally and $2^5 = 32$ coalitions in Stage~1, Figure~\ref{fig:stage1_shap}, Panel~B). Every coalition evaluates real simulated organisations exclusively, eliminating extrapolation and background sampling noise simultaneously.
+\end{enumerate}
+
+% ==============================================================================
+\section{Spillover, Target Reversal, Regimes, and Welfare}
+% ==============================================================================
+
+Across all $4{,}092{,}000$ trajectories, switching from soft to hard compliance doubles the global rate of full $\mathrm{Alt}$ tipping from $29.7\%$ to $58.9\%$, cuts $\mathrm{SQ}$ persistence from $30.8\%$ to $11.9\%$, and lowers $80/20$ polarization from $6.0\%$ to $3.7\%$. More practically, the compliance regime reverses which employee subgroup generates the highest adoption (Figure~\ref{fig:spillover} and Table~\ref{tab:benchmarks}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Benchmarks of Final Adoption, Normalised Spillover, Relative $F_{ST}$ Polarisation, and Regimes ($\phi = 0.20, 0.50$ vs.\ $2$ Managers).}
+  \label{tab:benchmarks}
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
+  \begin{tabular}{@{}llcccccc@{}}
+    \toprule
+    \textbf{Regime} & \textbf{Target ($\phi$)} & \shortstack{\textbf{$\mathrm{Alt}_{100}$}\\\textbf{(\%)}} & \shortstack{\textbf{Norm.\ Spill.}\\\textbf{(\%)}} & \shortstack{\textbf{$F_{ST,\mathrm{rel}}(100)$}\\\textbf{(\%)}} & \shortstack{\textbf{$\Delta F_{ST,\mathrm{norm}}$}\\\textbf{($t_1{\to}t_{100}$)}} & \shortstack{\textbf{Full Tip}\\\textbf{(\%)}} & \shortstack{\textbf{Pol.\ 80/20}\\\textbf{(\%)}} \\
+    \midrule
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Amenable}$ ($0.2$)  & $26.8$ & $15.3$ & $53.7$ & $-0.112$ & $11.7$ & $8.3$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Random}$ ($0.2$)    & $24.1$ & $16.5$ & $21.8$ & $-0.091$ & $14.0$ & $4.6$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Resistant}$ ($0.2$) & $17.7$ & $13.4$ & $52.1$ & $-0.180$ & $13.0$ & $0.1$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Amenable}$ ($0.5$)  & $52.6$ & $34.2$ & $35.6$ & $-0.206$ & $29.9$ & $17.2$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Random}$ ($0.5$)    & $48.5$ & $35.1$ & $19.1$ & $-0.173$ & $29.9$ & $7.3$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Resistant}$ ($0.5$) & $44.2$ & $35.3$ & $24.7$ & $-0.355$ & $32.6$ & $0.6$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{M}$ ($2$ mgrs)         & $30.8$ & $30.8$ & $17.5$ & $+0.175$ & $25.1$ & $10.3$ \\
+    \midrule
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Amenable}$ ($0.2$)  & $32.7$ & $15.9$ & $50.6$ & $-0.081$ & $12.3$ & $8.6$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Random}$ ($0.2$)    & $44.1$ & $30.1$ & $10.7$ & $-0.165$ & $25.4$ & $4.3$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Resistant}$ ($0.2$) & $51.5$ & $39.3$ & $29.0$ & $-0.327$ & $36.7$ & $0.8$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Amenable}$ ($0.5$)  & $70.2$ & $40.4$ & $30.4$ & $-0.120$ & $37.9$ & $23.0$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Random}$ ($0.5$)    & $81.8$ & $63.6$ & $14.6$ & $-0.337$ & $56.2$ & $0.0$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Resistant}$ ($0.5$) & $87.1$ & $74.3$ & $8.9$  & $-0.496$ & $72.9$ & $5.8$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{M}$ ($2$ mgrs)         & $43.4$ & $43.4$ & $12.7$ & $+0.127$ & $40.3$ & $5.5$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Under soft compliance ($\mathrm{targetSuccess} = 0$), amenable employees comply at much higher rates ($1 - x_i$ near $0.8$) than resistant employees ($1 - x_i$ near $0.2$). Amenable targeting therefore leads in total final adoption ($52.6\%$ versus $44.2\%$ for resistant targeting at $\phi = 0.50$), even though all three employee strategies induce nearly identical normalised spillover ($34.2\%$ to $35.3\%$). Under hard compliance ($\mathrm{targetSuccess} = 1$), guaranteed direct conversion removes the compliance penalty. Converting the hardest-to-persuade employees first leaves low-threshold amenable peers free to follow endogenously through social proof, driving a complete target reversal. At $\phi = 0.20$, hard resistant targeting achieves $39.3\%$ normalised spillover and $36.7\%$ full tipping, more than doubling amenable targeting ($15.9\%$ spillover and $12.3\%$ full tipping). At $\phi = 0.50$, hard resistant targeting reaches $74.3\%$ spillover and $72.9\%$ full tipping versus $40.4\%$ and $37.9\%$ for amenable targeting. Targeting only the $2$ formal managers ($\mathrm{M}$) matches roughly $\phi = 0.25$ to $0.40$ of employee targeting on average, despite converting zero employees directly at $t = 1$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{01a_spillover_by_target_and_phi.pdf}
+  \caption{\textbf{Normalised spillover and total final adoption across intervention size $\phi$.} Panel~A plots mean normalised spillover $(s_{100} - s_1) / (1 - s_1)$ across all $660$ organisational environments. Panel~B plots total final employee adoption $s_{100}$. Dashed purple lines show the $2$-manager intervention ($\mathrm{M}$). Switching from soft compliance (left) to hard compliance (right) reverses the employee targeting hierarchy completely, placing resistant targeting strictly above random and amenable targeting at every $\phi$.}
+  \label{fig:spillover}
+\end{figure}
+
+Comparing the $80/20$ final-state taxonomy with the spillover-adjusted regimes (Figure~\ref{fig:regimes}) separates mechanical direct compliance from genuine social diffusion. At $\phi = 0.20$, large \texttt{Partial} bars in Panel~A collapse into \texttt{No-Spillover Lock-In} in Panel~B because direct responders remain isolated without triggering peer adoption. Welfare and payoff inequality outcomes follow coordination directly (Figure~\ref{fig:welfare}). Full Tipping achieves $95.6\%$ (Soft) to $98.6\%$ (Hard) coordinated $\mathrm{Alt}$ pairings and yields the smallest temporal rise in average within-group payoff Gini ($+0.033$ under Hard, $+0.087$ under Soft). Partial Spillover produces the highest miscoordination ($36.7\%$ to $36.8\%$) and the largest rise in within-group inequality ($+0.132$ under Hard, $+0.147$ under Soft) because frequent miscoordination disperses employee earnings across all four payoff levels ($h = 2.0$ for direct responders, $d = 1.0$ for coordinated $\mathrm{Alt}$ adopters, $a = 0.75$ for miscoordinated $\mathrm{Alt}$ adopters, and $x_i$ for miscoordinated $\mathrm{SQ}$ employees).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{01c_outcome_regimes_overview.pdf}
+  \caption{\textbf{Post-intervention equilibrium regimes under fixed $80/20$ thresholds versus spillover-adjusted regimes.} Panel~A compares $t = 100$ group shares against the $t = 0$ all-$\mathrm{SQ}$ baseline (where direct conversion at high $\phi$ already enters \texttt{Partial} or \texttt{Full Alt}). Panel~B isolates social learning between $t = 1$ and $t = 100$ ($s_{100} - s_1$), separating genuine partial spillover ($> 5$ percentage points) from direct-compliance lock-in ($\le 5$ percentage points).}
+  \label{fig:regimes}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{01d_coordination_and_gini_summary.pdf}
+  \caption{\textbf{Coordination efficiency and within-group payoff inequality change by dominant outcome regime.} Panel~A reports the share of employee pairings coordinating on $\mathrm{Alt}$, coordinating on $\mathrm{SQ}$, or miscoordinating at $t = 100$. Panel~B plots $\Delta \mathrm{Gini}$, the temporal shift from $t = 0$ (baseline $0.043$ to $0.051$) to $t = 100$ in the average of the two groups' within-group payoff Gini coefficients.}
+  \label{fig:welfare}
+\end{figure}
+
+% ==============================================================================
+\section{Normalised Polarisation (\texorpdfstring{$F_{ST} / F_{ST,\max}$}{FST / FST,max}) and Social-Learning Dynamics}
+% ==============================================================================
+
+Figure~\ref{fig:polarisation} evaluates cultural segregation under the authoritative $F_{ST} / F_{ST,\max}$ metrics. In Panel~A, final relative $F_{ST}$ polarisation rises sharply across the five between-group preference gaps ($\mathrm{Gap\ 0}$ at $\Delta \bar{x} = 0.00$ across $5$ homogeneous pairs through $\mathrm{Gap\ 4}$ at $\Delta \bar{x} = 0.60$ in $\mathrm{EL}\text{-}\mathrm{ER}$). Amenable employee targeting generates the highest final segregation in every heterogeneous pair under both Soft (reaching $77.6\%$ at $\mathrm{Gap\ 4}$) and Hard compliance (reaching $64.1\%$ at $\mathrm{Gap\ 3}$ and $60.0\%$ at $\mathrm{Gap\ 4}$) because direct responders cluster inside the already-amenable group and reinforce its divergence from the resistant group.
+
+Relative $F_{ST}$ also exposes a sharp contrast between soft and hard resistant targeting that raw $80/20$ thresholds miss. Under soft compliance at $\phi = 0.20$, \texttt{E\_Resistant} induces virtually zero $80/20$ polarization ($0.1\%$) yet records $F_{ST,\mathrm{rel}}(100) = 52.1\%$ because the small handful of compliant resistant responders sit almost exclusively inside the more resistant group and rarely trigger diffusion into the other group, matching the $0\%$-versus-$20\%$ concentration mechanism in Equation~\eqref{eq:fst_rel_id}. Under hard compliance, converting resistant employees triggers broad social tipping that collapses final segregation across heterogeneous pairs ($\mathrm{Gap\ 4}$ averages just $16.5\%$ relative $F_{ST}$ for hard resistant targeting, and $\phi = 0.50$ drops to $8.9\%$).
+
+Panel~B isolates the contribution of social learning between $t = 1$ and $t = 100$ across heterogeneous pairs ($\mathrm{Gap} \ge 2$). Because targeting managers creates zero employee adopters at $t = 1$ ($F_{ST,\mathrm{rel}}(1) = 0$), $\Delta F_{ST,\mathrm{norm}}(t_1 \to t_{100})$ for $\mathrm{M}$ stays non-negative throughout and declines to $0$ at full mixing ($\mathrm{probOut} = 1.0$). For employee targets, direct selection already concentrates adopters inside one group at $t = 1$. Low outgroup interaction ($\mathrm{probOut} \le 0.3$) lets social learning amplify or preserve that initial divide under soft compliance, whereas higher outgroup contact flips $\Delta F_{ST,\mathrm{norm}}(t_1 \to t_{100})$ strongly negative as cross-group diffusion heals targeting segregation. Under hard compliance, resistant targeting heals targeting polarisation at every single level of $\mathrm{probOut}$, reaching $-0.87$ at $\mathrm{probOut} = 1.0$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{01b_polarisation_by_group_composition.pdf}
+  \caption{\textbf{Relative $F_{ST}$ polarisation ($F_{ST} / F_{ST,\max}$) by preference gap and social-learning polarisation change across $\mathrm{probOut}$.} Panel~A plots final relative $F_{ST}$ polarisation at $t = 100$ (identical to $\Delta F_{ST,\mathrm{norm}}$ against the $t = 0$ all-$\mathrm{SQ}$ baseline) across the five between-group preference gaps ($\Delta \bar{x} = 0.00$ to $0.60$, holding $5, 4, 3, 2, 1$ pairs respectively). Panel~B plots $\Delta F_{ST,\mathrm{norm}}(t_1 \to t_{100})$ across heterogeneous pairs ($\mathrm{Gap} \ge 2$), showing where social learning amplifies ($> 0$) or heals ($< 0$) the mechanical segregation created at $t = 1$.}
+  \label{fig:polarisation}
+\end{figure}
+
+% ==============================================================================
+\section{Global Parameter Importance and Marginal Effect Profiles}
+% ==============================================================================
+
+Exact $7$-factor coalition Shapley attributions and balanced factorial ANOVA match one-to-one across the exact same seven experimental factors, confirming a clean hierarchy of structural drivers across all $40{,}920$ cells (Figure~\ref{fig:global_imp}). In Panel~A ($7$-factor \texttt{ranger} forests with optimal factor ordering on the $15$-level group preference pair, $R^2 = 0.954$ on Tipping, $0.960$ on Spillover, and $0.924$ on Relative $F_{ST}$, evaluated across all $2^7 = 128$ exact coalitions with efficiency error $4.4 \times 10^{-16}$), \texttt{Group pref. pair (15 pairs)} ranks strictly first across every outcome, accounting for $28.1\%$ of total Mean $|\mathrm{SHAP}|$ on Social Tipping ($0.213$), $31.8\%$ on Normalised Spillover ($0.232$), and $34.4\%$ on Relative $F_{ST}$ Polarisation ($0.165$). Intervention size $\phi$ ranks second ($23.6\%$, $21.0\%$, and $18.3\%$), followed by compliance regime $\mathrm{targetSuccess}$ on tipping ($19.2\%$) and spillover ($14.4\%$), and by intervention target ($15.5\%$) and outgroup interaction $\mathrm{probOut}$ ($15.4\%$) on relative $F_{ST}$. Restricting the exact $7$-factor SHAP model to the strictly Cartesian $39{,}600$ employee-intervention cells yields virtually identical shares (within $0.5$ percentage points for every parameter).
+
+Balanced factorial ANOVA on those $39{,}600$ employee cells (Panel~B) produces the exact same top ranking, with the $14$-degree-of-freedom \texttt{pair\_f} main effect explaining $24.5\%$ of total sum of squares on Tipping, $32.4\%$ on Spillover, and $26.3\%$ on Relative $F_{ST}$, followed by $\phi$ ($19.1\%$, $15.4\%$, and $8.2\%$). Parameters such as $\mathrm{targetSuccess}$, $\mathrm{probOut}$, and $w_{E,\mathrm{in}E}$ carry visibly larger shares in Panel~A than in Panel~B because ANOVA main-effect bars place two-way interactions (such as $\phi \times \mathrm{targetSuccess}$ and $\mathrm{pair} \times \mathrm{targetSuccess}$) outside the main bars, whereas Shapley values allocate interaction effects across the contributing factors.
+
+Running the companion exact on-manifold conditional $8$-feature Shapley model ($2^8 = 256$ coalitions evaluated strictly on observed $g_{\mathrm{res}} \le g_{\mathrm{amen}}$ cells, stored in \texttt{parameter\_importance\_shap.csv}) decomposes the group-pair contribution cleanly between the two groups without generating impossible off-manifold pairs. On Relative $F_{ST}$ Polarisation, the more resistant group ($g_{\mathrm{res}}$, $25.0\%$) dominates the more amenable group ($g_{\mathrm{amen}}$, $14.1\%$) because persistent segregation requires a resistant anchor group that stays at $\mathrm{SQ}$. On Social Tipping, $g_{\mathrm{res}}$ ($18.2\%$) slightly exceeds $g_{\mathrm{amen}}$ ($15.7\%$), whereas on Normalised Spillover, $g_{\mathrm{amen}}$ ($20.6\%$) leads $g_{\mathrm{res}}$ ($17.6\%$).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{02a_parameter_contributions_global.pdf}
+  \caption{\textbf{Global parameter contributions from exact $7$-factor coalition Mean $|\mathrm{SHAP}|$ and balanced factorial ANOVA.} Panel~A reports exact on-manifold Shapley values across all $2^7 = 128$ coalitions on $40{,}920$ cells ($7$-factor \texttt{ranger} forests encoding the $15$ group pairs as one categorical factor, efficiency error $< 10^{-15}$). Panel~B reports orthogonal main-effect variance shares ($\mathrm{SS}_{\mathrm{term}} / \mathrm{SS}_{\mathrm{total}}$) across the $39{,}600$ employee-intervention cells on the identical $7$ factors.}
+  \label{fig:global_imp}
+\end{figure}
+
+Figure~\ref{fig:marginal} traces marginal effect profiles across four core structural parameters. In Panels~A through C, the vertical axis (\texttt{Mean outcome}) averages cell-level outcomes over all remaining grid parameters on the $[0, 1]$ scale plotted as $0\%$ to $100\%$, distinguishing Hard ($\mathrm{TS} = 1$, solid) from Soft ($\mathrm{TS} = 0$, dashed) compliance across Tipping (green), Normalised Spillover (blue), and Relative $F_{ST}$ Polarisation (purple).
+\begin{itemize}
+  \item \textbf{Panel~A (Mean organisational amenability, $(g_{\mathrm{res}} + g_{\mathrm{amen}})/2$).} Tipping and spillover rise monotonically from $\mathrm{EL}\text{-}\mathrm{EL}$ ($-2$) to $\mathrm{ER}\text{-}\mathrm{ER}$ ($+2$). Hard compliance lifts tipping steadily from $29.9\%$ to $92.0\%$, whereas soft compliance stays near $0\%$ below mean amenability $0$ before climbing steeply. Relative $F_{ST}$ peaks across intermediate means ($-1.5$ to $+0.5$) populated by heterogeneous pairs and falls toward $0\%$ at $\mathrm{ER}\text{-}\mathrm{ER}$.
+  \item \textbf{Panel~B (Between-group preference gap, $0$ to $4$).} Under soft compliance, widening the preference gap depresses tipping from $34.5\%$ ($\mathrm{Gap\ 0}$) to $16.8\%$ ($\mathrm{Gap\ 4}$) while pushing relative $F_{ST}$ sharply upward to $66.2\%$. Under hard compliance, tipping holds nearly flat near $58\%$ across all gaps because directly converting resistant employees bridges ideological distance, and relative $F_{ST}$ plateaus near $35\%$.
+  \item \textbf{Panel~C (Outgroup interaction probability $\mathrm{probOut}$, $0.0$ to $1.0$).} Higher cross-group contact raises average tipping and spillover monotonically and reduces relative $F_{ST}$ polarisation steadily in both compliance regimes by harmonizing beliefs $q_i$ across groups.
+  \item \textbf{Panel~D (Employee peer vs.\ manager weight $w_{E,\mathrm{in}E}$, $0.2$ vs.\ $0.8$).} Plotting full-Alt tipping probability $P(\mathrm{Full\ Alt})$ by target exposes a sharp influence crossover. When employees rely heavily on their ingroup manager ($w_{E,\mathrm{in}E} = 0.2$), targeting only the $2$ managers leads tipping ($64.3\%$ under Hard, matching resistant employees, and $36.7\%$ under Soft). When employees rely on peers ($w_{E,\mathrm{in}E} = 0.8$), manager tipping collapses to $16.3\%$ (Hard) and $13.4\%$ (Soft), while all three employee targets rise sharply.
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.98\textwidth]{02b_marginal_effects_parameters.pdf}
+  \caption{\textbf{Marginal effect profiles across organisational amenability, preference gap, outgroup interaction, and employee peer weight.} Panels~A through C average cell-level Social Tipping (green), Normalised Spillover (blue), and Relative $F_{ST}$ Polarisation (purple) on the $[0, 1]$ scale across all remaining parameters for Hard ($\mathrm{TS} = 1$, solid) and Soft ($\mathrm{TS} = 0$, dashed) compliance. Panel~D disaggregates Social Tipping across intervention targets at $w_{E,\mathrm{in}E} = 0.2$ (manager-oriented) versus $w_{E,\mathrm{in}E} = 0.8$ (peer-oriented), revealing the manager-versus-employee crossover.}
+  \label{fig:marginal}
+\end{figure}
+
+% ==============================================================================
+\section{Stage 1 Organisational Environment Typology and Structural Levers}
+% ==============================================================================
+
+Because every simulated trajectory starts from the identical $t = 0$ all-$\mathrm{SQ}$ equilibrium, Stage~1 classifies the $660$ fixed organisational environments (which specify permanent group preferences, contact rates, and social-learning weights, while initial choices always equal unanimous $\mathrm{SQ}$) by their tipping response across all four candidate targets ($\mathrm{E\_Amenable}$, $\mathrm{E\_Random}$, $\mathrm{E\_Resistant}$, and $\mathrm{M}$) at a fixed coverage budget $\phi$ and compliance regime. Calling a target tipping whenever $P(\mathrm{Full\ Alt} \ge 80\%\text{ in both groups}) \ge 0.50$ across its $100$ replications partitions the $660$ environments into four mutually exclusive and exhaustive categories (Table~\ref{tab:stage1}, Panel~A).
+\begin{enumerate}
+  \item \textbf{Broadly Tippable.} Three or four targets tip the organisation.
+  \item \textbf{Target-Selective.} Exactly one or two targets tip the organisation, so Stage-2 target choice determines whether tipping occurs.
+  \item \textbf{Polarization-Prone.} Zero targets tip the organisation, and at least one target generates severe cross-group polarization ($\max P(\mathrm{Pol.\ 80/20}) \ge 0.30$ or $\max |p_1(100) - p_2(100)| \ge 0.50$).
+  \item \textbf{SQ-Locked.} Zero targets tip the organisation and no target crosses the polarization threshold.
+\end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Stage-1 Environment Partition Across $\phi \in \{0.2, 0.5, 0.8\}$ and All Seven Single-Lever Rescue Rates at Soft $\phi = 0.20$.}
+  \label{tab:stage1}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \multicolumn{5}{@{}l}{\textbf{Panel A. Partition of the $660$ Organisational Environments, $n$ (\%)}} \\
+    \midrule
+    \textbf{Compliance and $\phi$} & \textbf{Broadly Tippable} & \textbf{Target-Selective} & \textbf{Polarization-Prone} & \textbf{SQ-Locked} \\
+    \midrule
+    Soft ($\mathrm{TS}=0$), $\phi = 0.2$ & $81$ ($12.3\%$)  & $119$ ($18.0\%$) & $106$ ($16.1\%$) & $354$ ($53.6\%$) \\
+    Soft ($\mathrm{TS}=0$), $\phi = 0.5$ & $187$ ($28.3\%$) & $105$ ($15.9\%$) & $142$ ($21.5\%$) & $226$ ($34.2\%$) \\
+    Soft ($\mathrm{TS}=0$), $\phi = 0.8$ & $266$ ($40.3\%$) & $78$ ($11.8\%$)  & $113$ ($17.1\%$) & $203$ ($30.8\%$) \\
+    \midrule
+    Hard ($\mathrm{TS}=1$), $\phi = 0.2$ & $117$ ($17.7\%$) & $287$ ($43.5\%$) & $29$ ($4.4\%$)   & $227$ ($34.4\%$) \\
+    Hard ($\mathrm{TS}=1$), $\phi = 0.5$ & $280$ ($42.4\%$) & $284$ ($43.0\%$) & $40$ ($6.1\%$)   & $56$ ($8.5\%$) \\
+    Hard ($\mathrm{TS}=1$), $\phi = 0.8$ & $528$ ($80.0\%$) & $130$ ($19.7\%$) & $0$ ($0.0\%$)    & $2$ ($0.3\%$) \\
+    \midrule
+    \multicolumn{5}{@{}l}{\textbf{Panel B. All Seven Single-Lever Rescue Shares Among Stuck Environments at Soft $\phi = 0.20$}} \\
+    \midrule
+    \textbf{Single ceteris paribus lever} & \shortstack{\textbf{SQ-Locked}\\\textbf{($n=354$)}} & \shortstack{\textbf{Pol.-Prone}\\\textbf{($n=106$)}} & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{5.2cm}@{}}{\textbf{Primary behavioral mechanism}} \\
+    \midrule
+    Hard compliance ($\mathrm{TS}: 0 \to 1$)       & $35.0\%$ & $75.5\%$ & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{5.2cm}@{}}{Removes stochastic compliance loss at $\phi = 0.20$} \\
+    Raise coverage ($\phi: 0.2 \to 0.5$, Soft)     & $23.7\%$ & $7.5\%$  & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{5.2cm}@{}}{Builds seed mass inside homogeneous SQ firms} \\
+    Shift resistant group ($g_{\mathrm{res}} + 1$) & $15.3\%$ & $39.6\%$ & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{5.2cm}@{}}{Lowers resistant group's tipping threshold} \\
+    Lower outgroup contact ($\mathrm{probOut}$)    & $18.6\%$ & $0.0\%$  & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{5.2cm}@{}}{Prevents outgroup dilution of local critical mass} \\
+    Raise outgroup contact ($\mathrm{probOut}$)    & $0.6\%$  & $37.7\%$ & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{5.2cm}@{}}{Exports amenable group's norm across boundary} \\
+    Flip employee weight ($w_{E,\mathrm{in}E}$)    & $13.6\%$ & $13.2\%$ & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{5.2cm}@{}}{Aligns employee influence with viable target} \\
+    Flip manager weight ($w_{M,M}$)                & $4.2\%$  & $40.6\%$ & \multicolumn{2}{@{}>{\raggedright\arraybackslash}p{5.2cm}@{}}{Resistant manager copies converted peer manager} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Figure~\ref{fig:stage1_maps} maps all $660$ environments across $\phi \in \{0.2, 0.5, 0.8\}$ for both compliance regimes. Under soft compliance, raising coverage from $\phi = 0.2$ to $\phi = 0.8$ expands tippable environments only from $30.3\%$ ($200/660$) to $52.1\%$ ($344/660$), leaving large resistant and heterogeneous zones stuck in \texttt{SQ-Locked} or \texttt{Polarization-Prone} states. Under hard compliance, tippable coverage climbs from $61.2\%$ at $\phi = 0.2$ to $85.5\%$ at $\phi = 0.5$ and $99.7\%$ ($658/660$) at $\phi = 0.8$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{03f_stage1_heatmaps_phi_02_05_08.pdf}
+  \caption{\textbf{Stage-1 organisational environment maps across $\phi \in \{0.2, 0.5, 0.8\}$ under soft and hard compliance.} Outer columns (top) index the more resistant group ($g_{\mathrm{res}} \in \{-2, \dots, +2\}$) and outer rows (right) index the more amenable group ($g_{\mathrm{amen}} \ge g_{\mathrm{res}}$). Inside each of the $15$ lower-triangle subpanels, the bottom axis varies $\mathrm{probOut}$ ($0$ to $1$) and the left axis lists the four peer-weight pairs $(w_{E,\mathrm{in}E}, w_{M,M})$.}
+  \label{fig:stage1_maps}
+\end{figure}
+
+Cross-validated \texttt{rpart} decision trees at $\phi = 0.20$ distill these boundaries into transparent rules achieving $84.1\%$ accuracy under Soft compliance (Figure~\ref{fig:stage1_tree_ts0}) and $86.7\%$ accuracy under Hard compliance (Figure~\ref{fig:stage1_tree_ts1}). Inside every box, line~1 states the predicted majority class, line~2 prints the four class probabilities in the exact order of the numbered upper-left legend (\texttt{1. Broadly Tippable}, \texttt{2. Target-Selective}, \texttt{3. Polarization-Prone}, \texttt{4. SQ-Locked}), and line~3 states the percentage of all $660$ environments reaching that node ($100\%$ at the root). Below each parent box, the left branch (\texttt{yes}) satisfies the split inequality and the right branch (\texttt{no}) fails it. Under soft compliance, the root splits on \texttt{g\_amen\_pref >= 1.5} ($\mathrm{ER}$ present), isolating \texttt{MR-ER} and \texttt{ER-ER} ($13\%$, \texttt{Broadly\_Tippable}) from heterogeneous $\mathrm{ER}$ pairs (split at \texttt{probOut < 0.65}) and from non-$\mathrm{ER}$ pairs ($67\%$, heavily \texttt{SQ\_Locked} whenever $\mathrm{probOut} \ge 0.4$). Under hard compliance, the root drops one full step to \texttt{g\_amen\_pref >= 0.5} ($\mathrm{MR}$ or $\mathrm{ER}$ present, $60\%$), expanding \texttt{Broadly\_Tippable} to $20\%$ ($\mathrm{ER}$ paired with $\mathrm{SYM}$, $\mathrm{MR}$, or $\mathrm{ER}$) and opening a $9\%$ manager-driven \texttt{Target\_Selective} pocket even among resistant pairs when $w_{E,\mathrm{in}E} = 0.2$ and $\mathrm{probOut} \le 0.4$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{03b_stage1_tree_ts0.pdf}
+  \caption{\textbf{Stage-1 cross-validated decision tree under soft compliance ($\mathrm{targetSuccess} = 0$, $\phi = 0.20$, accuracy $84.1\%$).} Boxes print the predicted majority class, four class proportions matching the numbered upper-left legend, and the share of all $660$ environments. Left branches satisfy the split condition (\texttt{yes}) and right branches fail it (\texttt{no}).}
+  \label{fig:stage1_tree_ts0}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{03c_stage1_tree_ts1.pdf}
+  \caption{\textbf{Stage-1 cross-validated decision tree under hard compliance ($\mathrm{targetSuccess} = 1$, $\phi = 0.20$, accuracy $86.7\%$).} Hard compliance shifts the root threshold one full preference step downward to \texttt{g\_amen\_pref >= 0.5} ($\mathrm{MR}$ or $\mathrm{ER}$), turning $43.5\%$ of all environments into \texttt{Target\_Selective} regimes where Stage-2 target choice governs tipping.}
+  \label{fig:stage1_tree_ts1}
+\end{figure}
+
+Figure~\ref{fig:stage1_shap} presents exact one-vs-rest coalition Shapley attributions across all four Stage-1 classes under both statistically valid encodings ($\phi = 0.20$, efficiency error $< 3.4 \times 10^{-16}$). For each category $c$, a binary probability \texttt{ranger} forest ($250$ trees) predicts $f_c(x) \in [0, 1]$, and Mean $|\mathrm{SHAP}|$ reports the average absolute shift in predicted category probability across the $660$ environments. Notice that every row names a fixed structural property of the organisation. In particular, \texttt{More resistant group (min)} in Panel~B denotes the preference distribution $g_{\mathrm{res}}$ of the firm's more resistant group, not the action of targeting resistant employees.
+
+In Panel~A (strictly orthogonal $4$-factor Cartesian grid, $2^4 = 16$ exact coalitions), \texttt{Group pref. pair (15 pairs)} dominates \texttt{SQ\_Locked} ($0.292$ Soft, $0.351$ Hard), \texttt{Broadly\_Tippable} ($0.190$ Soft, $0.244$ Hard), and \texttt{Target\_Selective} ($0.133$ Soft, $0.263$ Hard), while \texttt{Outgroup interaction (probOut)} ranks strictly first for \texttt{Polarization\_Prone} ($0.145$ Soft, $0.057$ Hard). Employee peer weight ($w_{E,\mathrm{in}E}$) strongly separates \texttt{Target\_Selective} ($0.122$ Soft, $0.176$ Hard), whereas manager peer weight ($w_{M,M}$) matters under Soft compliance ($0.089$ on \texttt{Target\_Selective}) and vanishes under Hard compliance ($< 0.006$). Panel~B splits the group pair strictly on-manifold via exact conditional expectations across all $2^5 = 32$ subsets, confirming that \texttt{More amenable group (max)} dominates \texttt{SQ\_Locked} ($0.249$ Soft and $0.306$ Hard versus $0.119$ and $0.094$ for \texttt{min}), mirroring the root splits of Figures~\ref{fig:stage1_tree_ts0} and~\ref{fig:stage1_tree_ts1} directly.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{03d_stage1_exact_shap.pdf}
+  \caption{\textbf{Stage-1 exact coalition Shapley attributions ($\phi = 0.20$, efficiency error $< 10^{-10}$).} Panel~A evaluates all $2^4 = 16$ coalitions on the strictly orthogonal $15 \times 11 \times 2 \times 2 = 660$ grid using the $15$-level group preference pair. Panel~B evaluates all $2^5 = 32$ coalitions via exact conditional expectations strictly on observed $g_{\mathrm{res}} \le g_{\mathrm{amen}}$ rows, separating \texttt{More resistant group (min)} from \texttt{More amenable group (max)} with zero off-manifold extrapolation.}
+  \label{fig:stage1_shap}
+\end{figure}
+
+Figure~\ref{fig:stage1_levers} and Table~\ref{tab:stage1} (Panel~B) evaluate all seven single ceteris paribus levers across the $460$ non-tipping environments under Soft $\phi = 0.20$, reporting the percentage of \texttt{SQ\_Locked} ($n = 354$, orange) and \texttt{Polarization\_Prone} ($n = 106$, purple) environments rescued into full tipping ($\max P(\mathrm{Full\ Alt}) \ge 50\%$). Switching to hard compliance at the same $\phi = 0.20$ is the strongest overall lever ($75.5\%$ of \texttt{Polarization\_Prone} and $35.0\%$ of \texttt{SQ\_Locked} rescued). Keeping soft compliance fixed, expanding coverage from $\phi = 0.2$ to $0.5$ helps \texttt{SQ\_Locked} ($23.7\%$) far more than \texttt{Polarization\_Prone} ($7.5\%$), whereas shifting the resistant group one Beta step toward amenability rescues $39.6\%$ of \texttt{Polarization\_Prone} and $15.3\%$ of \texttt{SQ\_Locked}. Flipping employee peer weight ($w_{E,\mathrm{in}E}$) rescues $13.6\%$ of \texttt{SQ\_Locked} and $13.2\%$ of \texttt{Polarization\_Prone}. The sharpest policy asymmetries arise on contact structure and manager alignment. Lowering $\mathrm{probOut}$ rescues $18.6\%$ of \texttt{SQ\_Locked} environments (preventing outgroup dilution so local critical mass forms) and $0.0\%$ of \texttt{Polarization\_Prone} environments. Raising $\mathrm{probOut}$ rescues $37.7\%$ of \texttt{Polarization\_Prone} environments (exporting the amenable group's norm across the group divide) and only $0.6\%$ of \texttt{SQ\_Locked} environments. Flipping manager peer weight ($w_{M,M}$ from $0.2$ to $0.8$) rescues $40.6\%$ of \texttt{Polarization\_Prone} environments versus $4.2\%$ of \texttt{SQ\_Locked} environments because the resistant group's manager copies the amenable group's already-converted manager and pulls resistant employees over whenever $w_{E,\mathrm{in}E} = 0.2$.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{03e_stage1_structural_levers.pdf}
+  \caption{\textbf{Stage-1 structural levers rescuing non-tipping environments under soft compliance ($\mathrm{TS} = 0$, $\phi = 0.20$).} Bars report the share of \texttt{SQ\_Locked} ($n = 354$, orange) and \texttt{Polarization\_Prone} ($n = 106$, purple) environments crossing into full tipping ($\max P(\mathrm{Full\ Alt}) \ge 50\%$) after each single ceteris paribus change.}
+  \label{fig:stage1_levers}
+\end{figure}
+
+% ==============================================================================
+\section{Stage 2 Optimal Targets, Tie Composition, Tipping Frontier, and Regret}
+% ==============================================================================
+
+Stage~2 identifies the optimal intervention target maximizing final $\mathrm{Alt}$ adoption at $t = 100$ in each of the $660$ environments, requiring at least $2$ percentage points of genuine social spillover above $t = 1$ (\texttt{No\_Spillover} otherwise) and marking environments where multiple targets finish within $0.5$ percentage points of the maximum as \texttt{Tie\_Multi\_Tip}. Figure~\ref{fig:stage2_maps} tracks optimal target territories across $\phi \in \{0.2, 0.5, 0.8\}$. Under soft compliance at $\phi = 0.2$, \texttt{Managers (M)} win $206$ environments ($31.2\%$, dominating low $w_{E,\mathrm{in}E}$), \texttt{No\_Spillover} accounts for $289$ ($43.8\%$), and employee targets split the remaining high-$w_{E,\mathrm{in}E}$ cells. Under hard compliance, \texttt{E\_Amenable} never wins uniquely at $\phi = 0.2, 0.5$, or $0.8$. Instead, \texttt{Managers (M)} dominate low-$w_{E,\mathrm{in}E}$ segregated environments ($168$ wins at $\phi = 0.2$), \texttt{E\_Resistant} dominates peer-weighted and high-mixing environments ($119$ unique wins at $\phi = 0.2$ and $118$ at $\phi = 0.5$), and multi-target ties expand from $175$ ($26.5\%$) at $\phi = 0.2$ to $386$ ($58.5\%$) at $\phi = 0.5$ and $530$ ($80.3\%$) at $\phi = 0.8$.
+
+Exact $4$-factor coalition Shapley attributions across unique-winner responsive environments (Figure~\ref{fig:stage2_shap}, $2^4 = 16$ exact on-manifold coalitions) reveal a striking inversion relative to Stage~1. Whereas the $15$-level group preference pair dominates whether an organisation is tippable at all in Stage~1, once an environment is responsive under hard compliance, internal influence structure ($w_{E,\mathrm{in}E}$, Mean $|\mathrm{SHAP}| = 0.277$ to $0.301$ for \texttt{M}) and outgroup contact ($\mathrm{probOut}$, $0.270$ to $0.296$ for \texttt{E\_Resistant}) eclipse group preferences ($0.077$ to $0.103$) in selecting the winning target.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{04d_stage2_heatmaps_phi_02_05_08.pdf}
+  \caption{\textbf{Stage-2 best-target maps across $\phi \in \{0.2, 0.5, 0.8\}$ under soft and hard compliance.} Gray tiles denote zero-spillover lock-in ($< 2$ percentage points of diffusion above $t = 1$). Yellow tiles denote multi-target ties within $0.5$ percentage points of maximum final $\mathrm{Alt}$ adoption. Under hard compliance, managers (purple) dominate low-$w_{E,\mathrm{in}E}$ cells while resistant employees (orange) win almost every remaining non-tied environment.}
+  \label{fig:stage2_maps}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.94\textwidth]{04c_stage2_exact_shap.pdf}
+  \caption{\textbf{Stage-2 exact $4$-factor coalition Shapley attributions across unique-winner responsive environments.} Exact on-manifold conditional Shapley values across all $2^4 = 16$ subsets (efficiency error $< 10^{-15}$). Under hard compliance (bottom row), employee peer weight ($w_{E,\mathrm{in}E}$) and outgroup contact ($\mathrm{probOut}$) dominate the choice between \texttt{Managers (M)} and \texttt{E\_Resistant}.}
+  \label{fig:stage2_shap}
+\end{figure}
+
+\subsection{Transparent Decomposition of Multi-Target Ties}
+
+Because a single yellow \texttt{Tie (Multiple Tip)} bucket combines structurally distinct winning coalitions with very different implementation costs, Figure~\ref{fig:tie_comp} and Table~\ref{tab:ties} decompose every tied coalition across $\phi = 0.1$ to $0.9$. Under soft compliance, ties consist overwhelmingly of employee-only coalitions (\texttt{Amen + Rand + Res} accounts for $63.2\%$ of ties at $\phi = 0.2$ and $82.1\%$ at $\phi = 0.5$), with zero \texttt{All 4} ties anywhere in the soft grid because stochastic manager compliance keeps manager-only adoption below $100\%$ whenever employee targeting reaches unanimity. Under hard compliance, ties reveal a decisive operational takeaway. At $\phi = 0.2$ ($175$ ties), $55$ ($31.4\%$) are \texttt{All 4}, $38$ ($21.7\%$) are \texttt{Amen + Rand + Res}, $32$ ($18.3\%$) are \texttt{Res + M}, $29$ ($16.6\%$) are \texttt{Rand + Res}, and $15$ ($8.6\%$) are \texttt{Rand + Res + M}. Across the entire hard grid ($\phi = 0.1$ to $0.9$), \texttt{E\_Resistant} belongs to $95\%$ to $100\%$ of all tied coalitions, and targeting only the $2$ formal managers ($\mathrm{M}$) matches the best employee target in $42\%$ to $71\%$ of ties.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Exact Coalition Breakdown of Stage-2 \texttt{Tie (Multiple Tip)} Environments at $\phi = 0.20$ and $\phi = 0.50$.}
+  \label{tab:ties}
+  \small
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Exact tied coalition} & \textbf{Soft, $\phi = 0.2$} & \textbf{Soft, $\phi = 0.5$} & \textbf{Hard, $\phi = 0.2$} & \textbf{Hard, $\phi = 0.5$} \\
+    \midrule
+    \texttt{All 4 (Amen + Rand + Res + M)} & $0$ ($0.0\%$)   & $0$ ($0.0\%$)    & $55$ ($31.4\%$) & $102$ ($26.4\%$) \\
+    \texttt{Amen + Rand + Res}             & $36$ ($63.2\%$) & $133$ ($82.1\%$) & $38$ ($21.7\%$) & $143$ ($37.0\%$) \\
+    \texttt{Res + M}                       & $0$ ($0.0\%$)   & $1$ ($0.6\%$)    & $32$ ($18.3\%$) & $58$ ($15.0\%$) \\
+    \texttt{Rand + Res}                    & $2$ ($3.5\%$)   & $10$ ($6.2\%$)   & $29$ ($16.6\%$) & $59$ ($15.3\%$) \\
+    \texttt{Rand + Res + M}                & $0$ ($0.0\%$)   & $0$ ($0.0\%$)    & $15$ ($8.6\%$)  & $17$ ($4.4\%$) \\
+    \texttt{Amen + Rand}                   & $15$ ($26.3\%$) & $4$ ($2.5\%$)    & $0$ ($0.0\%$)   & $0$ ($0.0\%$) \\
+    \texttt{Amen + Res}                    & $1$ ($1.8\%$)   & $8$ ($4.9\%$)    & $0$ ($0.0\%$)   & $5$ ($1.3\%$) \\
+    Other $\mathrm{M}$-inclusive ties      & $3$ ($5.3\%$)   & $6$ ($3.7\%$)    & $6$ ($3.4\%$)   & $2$ ($0.5\%$) \\
+    \midrule
+    \textbf{Total tied environments ($n$ / $660$)} & $\mathbf{57}$ ($8.6\%$) & $\mathbf{162}$ ($24.5\%$) & $\mathbf{175}$ ($26.5\%$) & $\mathbf{386}$ ($58.5\%$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{04e_stage2_tie_composition.pdf}
+  \caption{\textbf{Exact decomposition of Stage-2 multi-target ties across $\phi = 0.1$ to $0.9$.} Panel~A stacks the exact counts of every winning coalition inside \texttt{Tie (Multiple Tip)}. Panel~B tracks the share of tied environments that include Resistant employees (orange), Managers (purple), or all four targets simultaneously (navy).}
+  \label{fig:tie_comp}
+\end{figure}
+
+\subsection{Minimal Tipping Frontier (\texorpdfstring{$\phi^*$}{phi*}) and Minimum-Cost Strategy}
+
+Figure~\ref{fig:phi_star} compares how quickly each strategy tips the $660$ environments as $\phi$ grows (Panel~A) and identifies the minimum-cost strategy tipping each environment (Panel~B, selecting \texttt{2 Managers (M)} whenever managers alone reach $P(\mathrm{Full\ Alt}) \ge 50\%$, and otherwise the employee target with the strictly smallest tipping threshold $\phi^*$). Under soft compliance, $300$ environments ($45.5\%$) never reach full tipping even at $\phi = 1.0$, \texttt{2 Managers (M)} wins $168$ ($25.5\%$), employee ties account for $109$ ($16.5\%$), and unique employee winners split narrowly across resistant ($38$), random ($25$), and amenable ($20$). Under hard compliance, every single one of the $660$ environments reaches full tipping by $\phi \le 0.9$. Two dominant low-cost winners emerge cleanly. Targeting \texttt{2 Managers (M)} tips $266$ environments ($40.3\%$) at minimal headcount cost, \texttt{E\_Resistant} strictly minimizes $\phi^*$ in $257$ environments ($38.9\%$), employee ties cover $135$ ($20.5\%$), \texttt{E\_Random} wins $2$ ($0.3\%$), and \texttt{E\_Amenable} wins $0$.
+
+The regression tree on minimum employee tipping size $\phi^*$ under hard compliance (Figure~\ref{fig:phistar_tree}) partitions all $660$ environments (overall unweighted grand mean $\phi^* = 0.39$ printed in the top root box) into $12$ homogeneous terminal leaves whose subgroup averages span $0.14$ to $0.76$. Weighting all $12$ terminal leaf averages by their node counts reproduces the $0.39$ grand average identically. Organisations containing an $\mathrm{ER}$ group with $\mathrm{probOut} \ge 0.25$ tip at mean $\phi^* = 0.15$ ($n = 160$, $24\%$), and peer-weighted amenable pairs ($g_{\mathrm{res}} \ge +1$, $\mathrm{probOut} < 0.25$, $w_{E,\mathrm{in}E} = 0.8$) tip at $0.14$ ($n = 18$, $3\%$). At the resistant extreme, manager-oriented resistant organisations (\texttt{g\_amen\_pref < 0.5}, $\mathrm{probOut} < 0.55$, $w_{E,\mathrm{in}E} = 0.2$) require mean $\phi^* = 0.76$ ($n = 72$, $11\%$) when targeting employees instead of managers.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{05a_minimal_tipping_phi_star.pdf}
+  \caption{\textbf{Cumulative share of $660$ environments reaching tipping by $\phi$ and minimum-cost tipping strategy.} Panel~A tracks the share of environments satisfying $P(\mathrm{Full\ Alt} \ge 80\%\text{ in both groups}) \ge 50\%$ as employee coverage rises, alongside the $2$-manager benchmark (dashed purple line). Panel~B assigns each environment to \texttt{2 Managers (M)} whenever managers tip alone, else to the employee strategy achieving the strictly smallest $\phi^*$.}
+  \label{fig:phi_star}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{05c_minimal_phi_star_regression_tree_ts1.pdf}
+  \caption{\textbf{Regression tree of minimum employee tipping threshold $\phi^*$ under hard compliance ($\mathrm{TS} = 1$, $n = 660$).} Every environment tips by $\phi \le 0.9$, with grand mean $\phi^* = 0.39$ at the root (exact sample-weighted average of the $12$ terminal leaves, spanning $0.14$ to $0.76$).}
+  \label{fig:phistar_tree}
+\end{figure}
+
+\subsection{Reverse-Perspective Target Risk and Downside Regret}
+
+Figure~\ref{fig:regret} and Table~\ref{tab:stage2_regret} quantify the operational cost of committing blindly to a single target $X$ across all $660$ environments without prior organisational diagnosis. Downside regret in environment $e$ equals $100 \times (\max_Y \mathrm{Alt}_{100}(e, Y) - \mathrm{Alt}_{100}(e, X))$, measuring percentage points of final adoption forfeited relative to that environment's optimal target. In Panel~B, polarization risk equals mean $P(\mathrm{Polarization\ 80/20})$ across all $660$ environments ($66{,}000$ trajectories per plotted point), paired against mean social tipping rate $P(\mathrm{Full\ Alt})$ so the upper-left corner is optimal.
+
+Panel~A pairs each mean regret bar with an upper whisker extending to the $90$th percentile of regret across the $660$ environments. We display the $90$th-percentile distribution tail instead of a $95\%$ confidence interval around the mean because regret is non-negative and strongly right-skewed across environments ($0$~pp wherever a strategy matches the best target, versus $80$ to $100$~pp in mismatched environments where it stalls while another target converts the entire firm). A $95\%$ confidence interval around the mean across $66{,}000$ simulation runs collapses to a nearly invisible sliver and hides catastrophic mis-targeting risk, whereas the $90$th-percentile whisker communicates worst-case operational failure directly.
+
+Under soft compliance at $\phi = 0.20$, committing to \texttt{Managers (M)} minimizes both average regret ($11.7$~pp) and $90$th-percentile tail regret ($17.6$~pp), while amenable targeting leads at $\phi = 0.50$ ($7.7$~pp mean regret) at the cost of the highest polarization risk ($17.2\%$). Under hard compliance, \texttt{E\_Resistant} strictly dominates the tipping-versus-polarization frontier (Panel~B) and achieves the lowest downside regret ($19.7$~pp mean at $\phi = 0.20$, dropping to just $6.5$~pp mean and $46.0$~pp $90$th-percentile regret at $\phi = 0.50$, optimal in $83.3\%$ of environments). By contrast, blind manager commitment carries $100.0$~pp $90$th-percentile regret under hard compliance because manager interventions fail completely whenever employees rely on peers ($w_{E,\mathrm{in}E} = 0.8$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Reverse-Perspective Target Risk and Downside Regret Across All $660$ Organisational Environments.}
+  \label{tab:stage2_regret}
+  \footnotesize
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+    \textbf{Regime} & \textbf{Target ($\phi$)} & \shortstack{\textbf{Mean regret}\\\textbf{(pp)}} & \shortstack{\textbf{90th-pct.\ regret}\\\textbf{(pp)}} & \shortstack{\textbf{Share optimal}\\\textbf{(\%)}} & \shortstack{\textbf{Full Tip}\\\textbf{(\%)}} & \shortstack{\textbf{Pol.\ Risk}\\\textbf{(\%)}} \\
+    \midrule
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Amenable}$ ($0.2$)  & $15.7$ & $66.2$ & $58.9$ & $11.7$ & $8.3$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Random}$ ($0.2$)    & $18.4$ & $65.6$ & $15.8$ & $14.0$ & $4.6$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Resistant}$ ($0.2$) & $24.8$ & $70.4$ & $7.7$  & $13.0$ & $0.1$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{M}$ (vs.\ $0.2$)       & $11.7$ & $17.6$ & $31.5$ & $25.1$ & $10.3$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Amenable}$ ($0.5$)  & $7.7$  & $39.3$ & $66.8$ & $29.9$ & $17.2$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Random}$ ($0.5$)    & $11.8$ & $43.1$ & $30.9$ & $29.9$ & $7.3$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{E\_Resistant}$ ($0.5$) & $16.2$ & $43.6$ & $28.0$ & $32.6$ & $0.6$ \\
+    Soft ($\mathrm{TS}=0$) & $\mathrm{M}$ (vs.\ $0.5$)       & $29.6$ & $98.4$ & $18.9$ & $25.1$ & $10.3$ \\
+    \midrule
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Amenable}$ ($0.2$)  & $38.5$ & $80.0$ & $39.2$ & $12.3$ & $8.6$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Random}$ ($0.2$)    & $27.1$ & $80.0$ & $49.4$ & $25.4$ & $4.3$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Resistant}$ ($0.2$) & $19.7$ & $80.0$ & $69.5$ & $36.7$ & $0.8$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{M}$ (vs.\ $0.2$)       & $27.8$ & $100.0$ & $41.8$ & $40.3$ & $5.5$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Amenable}$ ($0.5$)  & $23.5$ & $50.0$ & $43.9$ & $37.9$ & $23.0$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Random}$ ($0.5$)    & $11.9$ & $48.8$ & $58.6$ & $56.2$ & $0.0$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{E\_Resistant}$ ($0.5$) & $6.5$  & $46.0$ & $83.3$ & $72.9$ & $5.8$ \\
+    Hard ($\mathrm{TS}=1$) & $\mathrm{M}$ (vs.\ $0.5$)       & $50.3$ & $100.0$ & $40.3$ & $40.3$ & $5.5$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{05b_target_risk_and_regret.pdf}
+  \caption{\textbf{Downside adoption regret and tipping-versus-polarization risk frontier across $660$ environments.} Panel~A plots mean adoption regret (bars, percentage points lost at $t = 100$ relative to the environment's best target) together with $90$th-percentile cross-environment whiskers measuring worst-case mis-targeting risk. Panel~B plots mean social tipping rate $P(\mathrm{Full\ Alt})$ against mean $80/20$ polarization risk $P(\mathrm{Polarization})$ across $66{,}000$ runs per point, where the upper-left corner is optimal.}
+  \label{fig:regret}
+\end{figure}
+
+% ==============================================================================
+\section{Synthesis of Practical Decision Rules and Supplementary Archive}
+% ==============================================================================
+
+Combining Stage~1 and Stage~2 produces a concise three-step diagnostic workflow for organisational norm change.
+\begin{enumerate}
+  \item \textbf{Assess compliance feasibility first.} Soft persuasion tips only $30.3\%$ of environments at $\phi = 0.20$ and stalls in $45.5\%$ even at $\phi = 1.0$. Securing guaranteed compliance ($\mathrm{targetSuccess} = 1$) doubles global tipping and unlocks resistant targeting as a potent social-proof lever.
+  \item \textbf{Diagnose non-tipping failure modes before altering contact structure.} When soft interventions fail, distinguish $\mathrm{SQ\text{-}Locked}$ firms from $\mathrm{Polarization\text{-}Prone}$ firms. Reducing cross-group dilution helps only $\mathrm{SQ\text{-}Locked}$ firms ($18.6\%$ rescued versus $0.0\%$), whereas expanding cross-group mixing ($37.7\%$ versus $0.6\%$) and strengthening inter-manager coordination ($40.6\%$ versus $4.2\%$) rescue $\mathrm{Polarization\text{-}Prone}$ firms.
+  \item \textbf{Match target choice to peer-versus-manager influence ($w_{E,\mathrm{in}E}$) and compliance.} Whenever employees rely heavily on formal managers ($w_{E,\mathrm{in}E} = 0.2$), targeting only the $2$ managers achieves maximum tipping at minimal cost ($40.3\%$ of all environments under Hard compliance, matching employees inside $42\%$ to $71\%$ of tied cases). Whenever peer influence dominates ($w_{E,\mathrm{in}E} = 0.8$) under hard compliance, targeting resistant employees minimizes required coverage $\phi^*$, minimizes downside regret ($6.5$~pp at $\phi = 0.50$), and heals targeting polarisation most effectively.
+\end{enumerate}
+
+\textbf{Supplementary single-$\phi$ exploration archive.} To keep this report concise while preserving complete visibility across intervention budgets, all single-$\phi$ Stage-1 and Stage-2 lower-triangle maps and CV-pruned decision trees reside in the workspace archive \nolinkurl{figures/analysis/by_phi/} ($10$ Stage-1 heatmaps, $18$ Stage-1 trees, $10$ Stage-2 heatmaps, and $19$ Stage-2 trees, indexed in \nolinkurl{results/analysis_tables/by_phi_tree_manifest.csv}). The companion Stage-2 on-manifold $5$-feature Shapley breakdown is archived in \nolinkurl{stage2_exact_shap.csv} and \nolinkurl{04c_stage2_exact_shap_5f_onmanifold.pdf}.
+
+\end{document}

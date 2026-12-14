@@ -1,0 +1,10 @@
+parameter,importance,share_pct,label,regime,phi_ref,tree_accuracy_pruned
+g_amen_pref,108.027606421356,33.7742697471898,More amenable group (max),Soft (targetSuccess = 0),0.2,0.822727272727273
+g_res_pref,87.1769705988456,27.2554268143645,More resistant group (min),Soft (targetSuccess = 0),0.2,0.822727272727273
+probOut,74.8579274891775,23.4039420060244,Outgroup interaction (probOut),Soft (targetSuccess = 0),0.2,0.822727272727273
+wE_inE,32.2142857142857,10.0716290166014,Employee peer weight (wE_inE),Soft (targetSuccess = 0),0.2,0.822727272727273
+wM_M,17.575,5.4947324158199,Manager peer weight (wM_M),Soft (targetSuccess = 0),0.2,0.822727272727273
+g_amen_pref,157.750151515152,46.4832260146876,More amenable group (max),Hard (targetSuccess = 1),0.2,0.875757575757576
+probOut,73.2920454545455,21.5964972535394,Outgroup interaction (probOut),Hard (targetSuccess = 1),0.2,0.875757575757576
+g_res_pref,57.8407407407407,17.0435603318616,More resistant group (min),Hard (targetSuccess = 1),0.2,0.875757575757576
+wE_inE,50.4871212121212,14.8767163999114,Employee peer weight (wE_inE),Hard (targetSuccess = 1),0.2,0.875757575757576
