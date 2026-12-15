@@ -1,6 +1,6 @@
 # org-abm-julia (NormsABM)
 
-This repository contains the Julia agent-based model, pre-computed analysis tables, publication figures, draft report, and R statistical pipeline for a study of norm interventions, social tipping, and cultural polarisation in two-group organisations. It is structured for two workflows. Collaborators and data users can start analyzing the finished outputs immediately, and external researchers can replicate either the statistical analysis or the complete simulation sweep from source.
+This repository contains the Julia agent-based model, pre-computed analysis tables, publication figures, draft report, and R statistical pipeline for a study of norm interventions, social tipping, and cultural polarisation in two-group organisations.
 
 ## Model Overview
 
