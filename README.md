@@ -1,4 +1,4 @@
-# org-abm-julia (NormsABM)
+# org-abm-julia
 
 Julia agent-based model, simulation outputs, and R analysis pipeline for norm interventions, social tipping, and cultural polarisation in two-group organisations (`40,920` parameter cells, `4,092,000` simulated trajectories at `n_sim = 100`).
 
