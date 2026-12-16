@@ -1,87 +1,77 @@
 # org-abm-julia (NormsABM)
 
-This repository contains the Julia agent-based model, pre-computed analysis tables, publication figures, draft report, and R statistical pipeline for a study of norm interventions, social tipping, and cultural polarisation in two-group organisations. It is structured for two workflows. Collaborators and data users can start analyzing the finished outputs immediately, and external researchers can replicate either the statistical analysis or the complete simulation sweep from source.
+Julia agent-based model, simulation outputs, and R analysis pipeline for norm interventions, social tipping, and cultural polarisation in two-group organisations (`40,920` parameter cells, `4,092,000` simulated trajectories at `n_sim = 100`).
 
-## Model Overview
+## Start Here for R Analysis (Which Single File to Open)
 
-Every simulated organisation contains `100` employees split into `2` equal groups of `50` plus `1` dedicated formal manager per group (`102` agents total). Each agent holds a fixed personal resistance threshold `x_i` in `(0.04, 1)` drawn from one of five Panel E (`kappa = alpha + beta = 20`) Beta distributions using equal-probability quantile-bin averaging over `500,000` Monte Carlo draws per group (`data/realised_xi_by_pair.csv`). Starting from unanimous status quo (`SQ`) at `t = 0`, a single intervention at `t = 1` targets either both formal managers (`M`) or a fraction `phi` of employees (`E_Amenable`, `E_Random`, or `E_Resistant`) under soft compliance (`targetSuccess = 0`, stochastic conversion with probability `1 - x_i`) or hard compliance (`targetSuccess = 1`, guaranteed permanent conversion). From `t = 1` to `100`, untargeted agents update perceived adoption beliefs `q_i` from prior choices and adopt the alternative norm (`Alt`) whenever `q_i >= x_i`.
+* **Main dataset for almost all R analyses (already in this repo, no Release download needed).** Open **`results/analysis_tables/cell_level_metrics.csv`** (or its faster identical twin **`results/analysis_tables/cell_level_metrics.arrow`**). Both hold the exact same `40,920` rows and `96` columns (all parameters, canonical group orientation `g_res_pref <= g_amen_pref`, final adoption, spillover, `F_ST` and gap polarisation, regime probabilities, coordination, and Gini shift across `t = 1` and `t = 100`).
+* **When you need the `486 MB` GitHub Release (`results_full_v1.0.0.zip`).** Download it only if you need either (1) period-by-period time curves, payoffs, or Gini across `t = 0` to `100` (`results/full/summary_trajectories.arrow`), or (2) individual simulation runs `sim = 1` to `100` to build custom run-level metrics (`results/full/runs_by_pair/*.arrow` joined with `results/full/parameter_grid.arrow`).
+* **The other `24` CSV files in `results/analysis_tables/` are optional report snapshots.** They are exported outputs of `scripts/analyze_results.R` used for our paper's tables and figures. No script reads them as inputs, and you can ignore them for new R analyses.
 
-Crossing `15` unordered group preference pairs, `11` outgroup contact probabilities (`probOut` in `0.0, 0.1, ..., 1.0`), `2` employee peer-vs-manager weights (`wE_inE` in `{0.2, 0.8}`), and `2` manager peer-vs-employee weights (`wM_M` in `{0.2, 0.8}`) defines `660` organisational environments. Crossing those `660` environments with `2` compliance regimes and `31` intervention arms (`3` employee targets across `10` values of `phi`, plus deduplicated manager targeting `M`) yields `40,920` parameter cells and `4,092,000` simulated trajectories (`n_sim = 100` replications per cell, deterministic seeds `pop_seed = 20261201` and `base_seed = 20261202`).
+### Quick FAQ on Formats, Release ZIPs, and `results/full/`
 
-| Shape code | Numeric code | Beta parameters | Mean `x_i` | Behavioral meaning |
+* **Why `.arrow` and `.csv`? Is `.arrow` only for Julia?** No. `.arrow` (Apache Arrow Feather format) is a fast, compressed cross-language format that **R reads natively** via `arrow::read_feather()` and `arrow::open_dataset(..., format = "feather")`. Both Julia and R use `.arrow` because storing `413` million raw rows as `.csv` would take `15` to `20 GB` and crash R or Excel. Whenever `.arrow` and `.csv` share a name (`parameter_grid`, `cell_level_metrics`), they are identical copies of the same table.
+* **Why does GitHub Releases show multiple ZIP files?** GitHub automatically attaches `Source code (zip)` and `Source code (tar.gz)` to every Release. Ignore those two automatic links and download **only `results_full_v1.0.0.zip`** (`486 MB`, plus optional `.sha256` checksum) from the **Releases** sidebar.
+* **Why does `results_full_v1.0.0.zip` unpack three parts inside `results/full/`?** Combining all `413` million raw runs, all `39` parameter columns, and period-level payoffs into one flat table would create a multi-gigabyte file that fails to load in RAM. Splitting `results/full/` into three compact parts keeps R fast.
+  1. `parameter_grid.arrow` (`1.3 MB`, plus identical `.csv` copy `8.6 MB`) is **only the parameter codebook** (`cell_id = 1` to `40,920`, zero simulation outcomes).
+  2. `summary_trajectories.arrow` (`255 MB`, `4,132,920` rows) holds **cell averages and SDs over `t = 0` to `100`**, including group payoffs and Gini at every period.
+  3. `runs_by_pair/*.arrow` (`15` pair files, `221 MB` total, `413,292,000` rows) holds **every individual run (`sim = 1` to `100`)**, split by group pair so R reads one pair at a time and joins parameters via `cell_id`.
+
+## Complete Script-to-File Map
+
+Only two scripts produce data (`run_simulation.jl` in Julia and `analyze_results.R` in R). Every other file in the repository is either an input threshold table, a figure, or a pre-computed paper summary.
+
+| Script | Reads | Writes | Needed for new R analysis? |
+| :--- | :--- | :--- | :--- |
+| `scripts/run_simulation.jl --full` (Julia) | `src/Config.jl`, `src/NormsABM.jl`, `data/realised_xi_by_pair.csv` | `results/full/parameter_grid.{arrow,csv}`, `results/full/summary_trajectories.arrow`, `results/full/runs_by_pair/*.arrow` (`15` files) | No (archived in Release `v1.0.0`) |
+| `scripts/analyze_results.R` (R) | `data/realised_xi_by_pair.csv`, `results/full/parameter_grid.arrow`, `results/full/summary_trajectories.arrow`, `results/full/runs_by_pair/*.arrow` | `results/analysis_tables/cell_level_metrics.{arrow,csv}` (main R file), `24` paper CSVs, `analysis_key_findings.txt`, and `figures/analysis/` | No (outputs already in Git) |
+| `scripts/plot_and_check.R` (R) | `data/realised_xi_by_pair.csv`, plus `results/smoke/*` (if generated via `--smoke`) | `figures/distributions_individual/`, `figures/distributions_theoretical_vs_realised_5x3.*`, `figures/smoke_checks/` | No (diagnostics only) |
+| `scripts/verify_model.jl` (Julia) | `src/Config.jl`, `src/NormsABM.jl` | None permanent (runs `8` unit testsets in temp folders) | No (model tests only) |
+| `scripts/build_release_archive.sh` (Bash) | `results/full/` | `release_assets/results_full_v1.0.0.zip` and `.sha256` | No (maintainer packager) |
+
+**What sits inside `results/analysis_tables/` (`28` files, all written by `scripts/analyze_results.R`).**
+
+* **Main master dataset (Module 1, use this in R).** `cell_level_metrics.arrow` (`5.1 MB`) and identical twin `cell_level_metrics.csv` (`24 MB`).
+* **Report guide (documentation).** [figure_and_methods_guide.md](results/analysis_tables/figure_and_methods_guide.md) (metric formulas and figure notes).
+* **Pre-computed paper snapshots (read by no script, optional).** Module 2 descriptives (`desc_by_target_and_phi.csv`, `desc_by_pair_and_pref_gap.csv`, `desc_by_org_params.csv`, `welfare_coordination_by_regime.csv`, `analysis_key_findings.txt`), Module 3 importance (`parameter_importance_anova.csv`, `parameter_importance_shap.csv`), Module 4 Stage 1 (`stage1_660_environments_classified.csv`, `stage1_scenario_shares.csv`, `stage1_structural_levers.csv`, `stage1_tree_importance.csv`, `stage1_exact_shap.csv`, `stage1_exact_shap_4f_orthogonal.csv`), Module 5 Stage 2 (`stage2_best_target_by_env.csv`, `stage2_winner_counts_adopt_ties.csv`, `stage2_winner_counts_adopt_cost_tiebreak.csv`, `stage2_winner_counts_spillover.csv`, `stage2_tie_composition_breakdown.csv`, `stage2_tree_importance.csv`, `stage2_exact_shap.csv`, `stage2_exact_shap_4f_pair.csv`, `by_phi_tree_manifest.csv`), and Module 6 thresholds and risk (`minimal_tipping_thresholds.csv`, `minimal_tipping_cost_winners.csv`, `target_risk_and_regret.csv`).
+
+## Model Snapshot and Four Essential Data Conventions
+
+Each simulated firm has `100` employees split into `2` equal groups of `50` plus `1` manager per group (`102` agents). Fixed individual resistance thresholds `x_i` in `(0.04, 1)` come from five Panel E (`kappa = 20`) Beta shapes (`data/realised_xi_by_pair.csv`). Crossing `15` unordered group pairs, `11` outgroup contact levels (`probOut` `0.0` to `1.0`), `2` employee peer weights (`wE_inE` `0.2` or `0.8`), and `2` manager peer weights (`wM_M` `0.2` or `0.8`) defines `660` environments, crossed with `2` compliance regimes (`targetSuccess` `0` Soft, `1` Hard) and `31` intervention arms (`40,920` cells, `n_sim = 100`, seeds `pop_seed = 20261201`, `base_seed = 20261202`).
+
+| Shape | Code | Beta parameters | Mean `x_i` | Behavioral meaning |
 | :--- | :---: | :---: | :---: | :--- |
-| `EL` (Extreme Left) | `-2` | `Beta(16, 4)` | `0.800` | High resistance to `Alt` |
-| `ML` (Modest Left) | `-1` | `Beta(13, 7)` | `0.650` | Moderate resistance |
-| `SYM` (Symmetric) | `0` | `Beta(10, 10)` | `0.500` | Balanced thresholds centered at `0.500` |
-| `MR` (Modest Right) | `+1` | `Beta(7, 13)` | `0.350` | Moderate amenability |
-| `ER` (Extreme Right) | `+2` | `Beta(4, 16)` | `0.200` | High amenability to `Alt` |
+| `EL` | `-2` | `Beta(16, 4)` | `0.800` | High resistance to `Alt` |
+| `ML` | `-1` | `Beta(13, 7)` | `0.650` | Moderate resistance |
+| `SYM` | `0` | `Beta(10, 10)` | `0.500` | Balanced thresholds |
+| `MR` | `+1` | `Beta(7, 13)` | `0.350` | Moderate amenability |
+| `ER` | `+2` | `Beta(4, 16)` | `0.200` | High amenability to `Alt` |
 
-## Repository Structure and Data Hosting
+1. **Manager rows (`interventionTarget == "M"`) sit at canonical `phi = 1.0`.** Because targeting managers always targets both managers (`2` agents) for every `phi > 0`, `M` is stored once per `(environment, targetSuccess)` at `phi = 1.0`. Filtering `phi == 0.2` drops managers unless you write `phi == 0.2 | interventionTarget == "M"`.
+2. **Group 1 vs. Group 2 order differs between `results/full/` and `cell_level_metrics`.** Raw files in `results/full/` follow alphabetical shape order (`EL, ER, ML, MR, SYM`), so in `ER-SYM`, `group1` is `ER`. `cell_level_metrics` is already oriented canonically by resistance (`g_res_pref <= g_amen_pref`, with `flip_groups` marking swapped pairs and `alt_res_t100` / `alt_amen_t100` aligned).
+3. **Counts vs. proportions and time steps.** Raw files in `results/full/` store employee adoption as counts out of `50` and coordination as pair counts out of `50`, whereas `cell_level_metrics` stores proportions in `[0, 1]`. Period `t = 0` is the unanimous `SQ` baseline, `t = 1` records direct responders before social learning, and `t = 2` to `100` capture pure social diffusion.
+4. **Boundary `NA`s and payoffs.** At Hard compliance (`targetSuccess = 1`) and `phi = 1.0` for employee targets, zero untargeted employees remain, so `norm_spillover_mean` is `NA` (`spillover_legacy_mean` records `0`). Period-level payoffs and Gini live in `summary_trajectories.arrow` (with `gini_mean_t0`, `gini_mean_t100`, and `gini_delta` in `cell_level_metrics`), not in `runs_by_pair/*.arrow`.
 
-To keep `git clone` fast and stay well below GitHub's `100 MB` per-file limit, this repository tracks all code, documentation, pre-computed tables, and figures directly in Git (`~75 MB` total), while hosting the large raw simulation outputs (`results/full/`, `486 MB`) as a free GitHub Release archive (`results_full_v1.0.0.zip`).
+## Quick-Start Code in R (plus Python and Julia)
 
-| Path | Hosted in | Size | Contents |
-| :--- | :--- | :---: | :--- |
-| `results/analysis_tables/` | Git repo | `33 MB` | Master cell table (`cell_level_metrics.arrow` and `.csv`), `24` thematic summary CSVs, `analysis_key_findings.txt`, and `figure_and_methods_guide.md` |
-| `results/full/` | GitHub Release `v1.0.0` | `486 MB` | Raw `n_sim = 100` simulation outputs (`parameter_grid.{arrow,csv}`, `summary_trajectories.arrow`, and `15` files in `runs_by_pair/`) |
-| `data/` | Git repo | `72 KB` | Fixed individual agent thresholds `x_i` (`realised_xi_by_pair.csv`, `realised_xi_metadata.csv`) |
-| `figures/` | Git repo | `39 MB` | Publication `.pdf` and `.png` plots in `analysis/` (`25` main figures plus `by_phi/`) and `distributions_individual/` |
-| `scripts/` | Git repo | `224 KB` | Simulation (`verify_model.jl`, `run_simulation.jl`), analysis (`plot_and_check.R`, `analyze_results.R`), and release packaging (`build_release_archive.sh`) scripts |
-| `src/` | Git repo | `92 KB` | Core Julia ABM implementation (`Config.jl`, `NormsABM.jl`) |
-| `overleaf_results_draft/` | Git repo | `1.2 MB` | Standalone compiled report (`main.pdf`), LaTeX source (`main.tex`), and selected figures |
-| `diagnostics.pdf` | Git repo | `2.1 MB` | Design note comparing candidate Beta threshold regimes and justifying Panel E (`kappa = 20`) |
-| `Project.toml`, `Manifest.toml` | Git repo | `68 KB` | Locked Julia package environment |
-
-## Track A. Quick Start for Data Analysis
-
-You can analyze `results/analysis_tables/` right after cloning without downloading anything else. If you also need full `t = 0` to `100` trajectories, payoffs, Gini dynamics, or individual simulation runs (`results/full/`), download `results_full_v1.0.0.zip` from the **Releases** page on GitHub and unzip it into the repository root so that `results/full/summary_trajectories.arrow` sits directly under `results/full/` (avoid creating a double-nested folder).
-
-From the repository root on macOS or Linux, you can also fetch and verify the public Release archive from the terminal (replace `LukasVonFluee` with the repository owner's GitHub username).
+If you need `results/full/`, download `results_full_v1.0.0.zip` from **Releases** (`v1.0.0`) and unzip it into the repository root (or run the `curl` block below).
 
 ```bash
 curl -L -o results_full_v1.0.0.zip \
   https://github.com/LukasVonFluee/org-abm-julia/releases/download/v1.0.0/results_full_v1.0.0.zip
-unzip results_full_v1.0.0.zip
-rm results_full_v1.0.0.zip
+unzip results_full_v1.0.0.zip && rm results_full_v1.0.0.zip
 ```
-
-### Which Output File to Use for Which Analysis
-
-| Analysis goal | Start with this file | Granularity and size | What is inside |
-| :--- | :--- | :--- | :--- |
-| Cross-sectional comparisons, regressions, heatmaps, or custom plots at `t = 1` and `t = 100` | `results/analysis_tables/cell_level_metrics.arrow` (or `.csv`) | `40,920` rows, `96` cols (`5.1 MB` Arrow, `24 MB` CSV) | All parameters, canonical group order (`g_res_pref <= g_amen_pref`), adoption, spillover, `F_ST` and gap polarisation, regime probabilities, coordination, and Gini change |
-| Time-series trajectories (`t = 0` to `100`), convergence speed, group payoffs, or Gini dynamics | `results/full/summary_trajectories.arrow` | `4,132,920` rows (`40,920` cells x `101` steps), `45` cols (`255 MB`) | Cell means and SDs across `100` runs for group adoption, manager choices, coordination, `avg_payoff_sq/alt_group*`, and `gini_coefficient_group*` |
-| Run-level distributions (`sim = 1` to `100`), custom equilibrium cutoffs, or per-run time to tipping | `results/full/runs_by_pair/<PAIR>.arrow` joined with `results/full/parameter_grid.arrow` | `15` pair files (`221 MB` total, `413,292,000` rows, `9` cols) + `40,920` grid rows (`39` cols) | Individual trajectory counts (`cell_id`, `sim`, `t`, `freq_choice_alt_group1/2`, `manager_choice_group1/2`, `freq_coord_sq/alt_total`), joined on `cell_id` to attach parameters |
-| Pre-computed summary tables (Stage 1, Stage 2, ANOVA, SHAP, `phi*`, regret) | `results/analysis_tables/*.csv` (`25` CSVs + `analysis_key_findings.txt`) | Ready-to-plot tables (`< 1 KB` to `2.1 MB`) | Grouped into five themes listed directly below |
-| Individual agent resistance thresholds `x_i` (`50` employees + `1` manager per group) | `data/realised_xi_by_pair.csv` | `1,530` rows, `8` cols (`65 KB`) | Exact fixed `x_i` thresholds and Monte Carlo bin counts across all `15` pairs (`30` groups) |
-
-The pre-computed tables in `results/analysis_tables/` fall into five thematic groups.
-
-* **Descriptive and welfare summaries.** `desc_by_target_and_phi.csv`, `desc_by_pair_and_pref_gap.csv`, `desc_by_org_params.csv`, `welfare_coordination_by_regime.csv`, and plain-text overview `analysis_key_findings.txt`.
-* **Global parameter importance.** `parameter_importance_anova.csv` (balanced factorial ANOVA) and `parameter_importance_shap.csv` (exact `7`-factor orthogonal and `8`-feature on-manifold SHAP).
-* **Stage 1 environment typology.** `stage1_660_environments_classified.csv`, `stage1_scenario_shares.csv`, `stage1_structural_levers.csv`, `stage1_tree_importance.csv`, `stage1_exact_shap.csv`, and `stage1_exact_shap_4f_orthogonal.csv`.
-* **Stage 2 best-target selection.** `stage2_best_target_by_env.csv`, `stage2_winner_counts_*.csv` (three tie-breaking definitions), `stage2_tie_composition_breakdown.csv`, `stage2_tree_importance.csv`, `stage2_exact_shap.csv`, and `stage2_exact_shap_4f_pair.csv`.
-* **Minimal tipping thresholds and risk.** `minimal_tipping_thresholds.csv` (`phi*` per environment), `minimal_tipping_cost_winners.csv`, `target_risk_and_regret.csv`, and `by_phi_tree_manifest.csv` (index of single-`phi` trees in `figures/analysis/by_phi/`).
-
-### Four Essential Conventions Before Writing Code
-
-1. **Manager interventions (`interventionTarget == "M"`) are deduplicated at `phi = 1.0`.** Targeting managers always targets both managers (`2` agents) for every `phi > 0`, so `M` appears once per `(environment, targetSuccess)` at canonical `phi = 1.0` (`1,320` cells vs. `39,600` employee cells). Filtering `phi == 0.2` drops managers unless you write `phi == 0.2 | interventionTarget == "M"`.
-2. **Group 1 and Group 2 ordering differs between `results/full/` and `cell_level_metrics`.** In raw Julia outputs (`results/full/`), pairs follow alphabetical shape order (`EL`, `ER`, `ML`, `MR`, `SYM`), so in `ER-SYM`, `group1` is `ER` (amenable) and `group2` is `SYM`. In `cell_level_metrics`, groups are oriented canonically by resistance (`g_res_pref <= g_amen_pref`). The boolean column `flip_groups` marks swapped pairs, and `alt_res_t100` and `alt_amen_t100` follow that canonical order.
-3. **Counts vs. proportions and period indexing.** Raw files in `results/full/` store employee adoption as counts out of `50` (`0` to `50`) and coordination as pair counts out of `50`, whereas `cell_level_metrics` stores proportions in `[0, 1]`. Period `t = 0` records the unanimous `SQ` baseline, `t = 1` records direct intervention responders before social learning, and `t = 2` to `100` capture pure social diffusion.
-4. **Boundary `NA`s and payoff locations.** At hard compliance (`targetSuccess = 1`) and `phi = 1.0` for employee targets, zero untargeted employees remain, so `norm_spillover_mean` is `NA` (while `spillover_legacy_mean` records `0`). Payoffs and per-period Gini values live in `summary_trajectories.arrow` (with `gini_mean_t0`, `gini_mean_t100`, and `gini_delta` carried into `cell_level_metrics`), not in `runs_by_pair/*.arrow`.
-
-### Starter Code Snippets
-
-All `.arrow` files use Zstandard-compressed Apache Arrow Feather v2 format. In R, load compact files with `arrow::read_feather()` and query large files lazily with `arrow::open_dataset(..., format = "feather")` before calling `collect()`.
 
 ```r
 library(arrow)
 library(dplyr)
 
-# 1. Cell-level analysis (works directly after git clone)
+# 1. MAIN R DATASET (works immediately after download/clone, no Release ZIP needed)
 cells <- read_feather("results/analysis_tables/cell_level_metrics.arrow")
+# Identical CSV option (no arrow package required):
+# cells <- read.csv("results/analysis_tables/cell_level_metrics.csv")
 
-# Compare all four targets at phi = 0.2 (keep M explicitly because M uses phi = 1.0)
+# Compare all four targets at phi = 0.2 (include M explicitly because M uses phi = 1.0)
 cells %>%
   filter(targetSuccess == 1, phi == 0.2 | interventionTarget == "M") %>%
   group_by(interventionTarget) %>%
@@ -103,7 +93,7 @@ traj <- open_dataset("results/full/summary_trajectories.arrow", format = "feathe
   collect() %>%
   arrange(t)
 
-# 3. Run-level custom metrics (requires results_full_v1.0.0.zip)
+# 3. Individual simulation runs (requires results_full_v1.0.0.zip)
 grid <- read_feather("results/full/parameter_grid.arrow")
 runs_eler <- open_dataset("results/full/runs_by_pair/EL-ER.arrow", format = "feather") %>%
   filter(t == 100L) %>%
@@ -112,7 +102,7 @@ runs_eler <- open_dataset("results/full/runs_by_pair/EL-ER.arrow", format = "fea
   mutate(both_ge_90pct = freq_choice_alt_group1 >= 45L & freq_choice_alt_group2 >= 45L)
 ```
 
-Python and Julia load the exact same Arrow files directly.
+Python (`pandas` + `pyarrow`) and Julia (`Arrow` + `DataFrames`) read the same `.arrow` file directly.
 
 ```python
 import pandas as pd  # requires pandas and pyarrow
@@ -124,34 +114,12 @@ using Arrow, DataFrames
 cells = DataFrame(Arrow.Table("results/analysis_tables/cell_level_metrics.arrow"))
 ```
 
-## Track B. Full Replication from Source
+## Full Replication from Source
 
-### Software and Storage Requirements
+Tested on **Julia `1.9.2`** (`Project.toml` / `Manifest.toml` locked) and **R `4.3.1`** (`arrow`, `data.table`, `dplyr`, `tidyr`, `readr`, `ggplot2`, `patchwork`, `scales`, `viridis`, `rpart`, `rpart.plot`, `ranger`, reserve `1.5 GB` disk space).
 
-* **Julia.** Tested on Julia `1.9.2` (dependencies locked in `Project.toml` and `Manifest.toml`).
-* **R.** Tested on R `4.3.1` with packages `arrow`, `data.table`, `dplyr`, `tidyr`, `readr`, `ggplot2`, `patchwork`, `scales`, `viridis`, `rpart`, `rpart.plot`, and `ranger`.
-* **Disk space.** Reserve at least `1.5 GB` free space when running both the full sweep (`486 MB`), optional smoke test (`251 MB`), and regenerated analysis outputs (`72 MB`).
-
-Install the required R packages once in an R console.
-
-```r
-install.packages(c(
-  "arrow", "data.table", "dplyr", "tidyr", "readr", "ggplot2",
-  "patchwork", "scales", "viridis", "rpart", "rpart.plot", "ranger"
-))
-```
-
-### Path 1. Analysis-Only Replication (Using Archived Simulation Output)
-
-Skip the Julia simulation by downloading and unzipping `results_full_v1.0.0.zip` into the repository root so `results/full/` is populated, then rebuild every production table and analysis figure in roughly `2.5` minutes.
-
-```bash
-Rscript scripts/analyze_results.R
-```
-
-### Path 2. Complete Replication from Source
-
-Instantiate the locked Julia environment, run the unit test suite (`8` testsets verifying Panel E shapes, quantile-bin invariants, local SQ stability, targeting exactness, Gini parity, zero-allocation inner loop, and thread bit-identity), run the `n_sim = 100` production sweep (roughly `6` minutes on a multi-core laptop), and regenerate all tables and figures.
+* **Analysis-only replication (~`2.5` min).** Unzip `results_full_v1.0.0.zip` into the repository root and run `Rscript scripts/analyze_results.R`.
+* **Complete simulation + analysis from source (~`9` min total).** Run the four commands below (to also regenerate `figures/distributions_individual/` and smoke checks, run `scripts/run_simulation.jl --smoke` before `Rscript scripts/plot_and_check.R`).
 
 ```bash
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
@@ -160,20 +128,8 @@ julia --threads=auto --project=. scripts/run_simulation.jl --full
 Rscript scripts/analyze_results.R
 ```
 
-To also reproduce the theoretical-vs-realised Beta distribution panels (`figures/distributions_individual/`) and the `n_sim = 10` smoke diagnostic checks (`figures/smoke_checks/`), generate `results/smoke/` first and then run `scripts/plot_and_check.R`.
+## Supporting Reports
 
-```bash
-julia --threads=auto --project=. scripts/run_simulation.jl --smoke
-Rscript scripts/plot_and_check.R
-```
-
-### Expected Completion Checks
-
-* `scripts/run_simulation.jl --full` verifies `40,920` rows in `results/full/parameter_grid.arrow` and `.csv`, `4,132,920` rows in `results/full/summary_trajectories.arrow`, and `15` pair files totaling `413,292,000` rows in `results/full/runs_by_pair/`.
-* `scripts/analyze_results.R` verifies all metric bounds across all `4,092,000` runs, asserts exact Shapley efficiency error `< 1e-10`, and writes `cell_level_metrics.arrow`, `25` CSV tables, `analysis_key_findings.txt`, and all figures in `figures/analysis/`.
-
-## Supporting Documentation
-
-* [overleaf_results_draft/main.pdf](overleaf_results_draft/main.pdf) provides the full standalone results report and tables.
-* [results/analysis_tables/figure_and_methods_guide.md](results/analysis_tables/figure_and_methods_guide.md) documents every outcome metric, variable encoding, statistical method, and figure reading convention.
-* [diagnostics.pdf](diagnostics.pdf) provides the mathematical design note justifying the Panel E (`kappa = 20`) Beta threshold distributions.
+* [overleaf_results_draft/main.pdf](overleaf_results_draft/main.pdf) provides the full standalone results report (`18` figures, `5` tables).
+* [results/analysis_tables/figure_and_methods_guide.md](results/analysis_tables/figure_and_methods_guide.md) documents exact metric formulas and figure conventions.
+* [diagnostics.pdf](diagnostics.pdf) justifies the Panel E (`kappa = 20`) Beta threshold distributions.

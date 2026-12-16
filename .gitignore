@@ -17,3 +17,7 @@ literature/
 
 # Local staging folder for GitHub Release archives
 release_assets/
+
+# Personal meeting and email guides (keep local, off public GitHub repo)
+presenter_guide.md
+colleague_data_guide.md
